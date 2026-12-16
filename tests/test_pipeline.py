@@ -11,13 +11,22 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.config import METRICS_PATH, PIPELINE_PATH, VIEUX_LYON_EXAMPLE  # noqa: E402
-from src.data.collect_insideairbnb import URL_RE, normalise_url, urls_from_html  # noqa: E402
 from src.features import (  # noqa: E402
-    ALL_FEATURES, add_features, amenity_features, build_inference_frame, haversine_km,
+    ALL_FEATURES,
+    add_features,
+    amenity_features,
+    build_inference_frame,
+    haversine_km,
 )
 from src.preprocessing import (  # noqa: E402
-    clean_price, convert_types, drop_exact_duplicates, filter_outliers, impute_missing,
-    latest_snapshot_per_id, parse_bathrooms_text, to_binary,
+    clean_price,
+    convert_types,
+    drop_exact_duplicates,
+    filter_outliers,
+    impute_missing,
+    latest_snapshot_per_id,
+    parse_bathrooms_text,
+    to_binary,
 )
 from src.train import regression_metrics, split_data  # noqa: E402
 
@@ -211,3 +220,37 @@ def test_unknown_category_does_not_crash():
     out = predict_price({**VIEUX_LYON_EXAMPLE, "neighbourhood_cleansed": "Quartier inconnu",
                          "property_type": "Soucoupe volante"})
     assert np.isfinite(out["price"]) and out["price"] > 0
+
+
+@needs_model
+def test_explain_vs_reference_lands_on_prediction():
+    from src.predict import explain_vs_reference, predict_price
+    ref = {"city": "lyon", "neighbourhood_cleansed": "3e Arrondissement",
+           "room_type": "Entire home/apt", "property_type": "Entire rental unit"}
+    wf = explain_vs_reference(VIEUX_LYON_EXAMPLE, ref)
+    assert len(wf) == 7
+    assert wf.attrs["prix_final"] == pytest.approx(predict_price(VIEUX_LYON_EXAMPLE)["price"],
+                                                    rel=1e-6)
+    assert wf.attrs["prix_reference"] == pytest.approx(predict_price(ref)["price"], rel=1e-6)
+
+# ---------------------------------------------------------------- artefacts Web App
+
+def test_webapp_artifacts_synthetic(tmp_path):
+    from src.webapp_artifacts import build_webapp_artifacts
+    hist = add_features(impute_missing(convert_types(_raw_frame())))
+    view = latest_snapshot_per_id(hist)
+    view = view[view.price.notna()].reset_index(drop=True)
+    preds = view[["id", "city", "neighbourhood_cleansed", "room_type", "accommodates",
+                  "price"]].copy()
+    for name in ["Régression linéaire simple (accommodates)",
+                 "Régression multiple v1 (baseline cours)",
+                 "Régression multiple v2 (toutes variables)", "best"]:
+        preds[name] = preds["price"] * 1.1
+    paths = build_webapp_artifacts(hist, view, preds, "best", out_dir=tmp_path)
+    assert len(paths) == 6 and all(p.exists() for p in paths.values())
+    evo = pd.read_parquet(paths["evolution_trimestrielle"])
+    assert evo["annonces"].sum() == len(hist)
+    pt = pd.read_parquet(paths["predictions_test"])
+    assert {"pred_simple", "pred_retenu", "residu", "tranche_prix"} <= set(pt.columns)
+    kp = pd.read_parquet(paths["kpis_villes_quartiers"])
+    assert set(kp["niveau"]) == {"ville", "quartier"}

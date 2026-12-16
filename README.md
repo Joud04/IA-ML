@@ -66,16 +66,19 @@ Les métriques complètes sont dans `models/model_metrics.json`.
 │   ├── preprocessing.py           chargement, sélection, doublons, NaN, typage, outliers
 │   ├── features.py                équipements, Haversine, ColumnTransformer
 │   ├── train.py                   split, 10 modèles, sélection, sérialisation
-│   ├── predict.py                 prix conseillé, fourchette, explications SHAP
+│   ├── predict.py                 prix conseillé, fourchette, cascade SHAP vs logement type
+│   ├── webapp_artifacts.py        tables Parquet légères pour la Web App
 │   └── viz.py                     style graphique (palette validée daltonisme)
 ├── notebooks/01_Projet_AirBnB_IA.ipynb   notebook complet exécuté (chapitres 1 → 7)
-├── app/streamlit_app.py           Web App 4 onglets
+├── app/streamlit_app.py           Web App « Argus IA AirBnB » (5 onglets)
+├── .streamlit/config.toml         thème de l'application
 ├── models/                        model_metrics.json, test_predictions.csv (+ .joblib ignoré)
 ├── docs/
 │   ├── inventaire_donnees.csv     inventaire de la collecte
 │   ├── figures/                   graphiques du notebook + captures de l'app
 │   └── presentation/              build_slides.py, Presentation_AirBnB_IA.pptx, SCRIPT_ORAL_RECORDING.md
-├── tests/                         test_pipeline.py, test_app.py (pytest)
+├── tests/                         test_pipeline.py, test_streamlit_app.py (pytest)
+├── pyproject.toml                 configuration ruff (lint) et pytest
 ├── data/                          raw/ et processed/ — ignorés par Git, régénérables
 └── requirements.txt
 ```
@@ -93,25 +96,41 @@ pip install -r requirements.txt
 | Étape | Commande |
 |---|---|
 | 1. Collecte (≈ 2 min, ~205 Mo) | `python src/data/collect_insideairbnb.py` |
-| 2. Prétraitement + entraînement | `python src/train.py --rebuild` (puis `python src/train.py` pour réentraîner sur les données déjà traitées) |
+| 2. Prétraitement + entraînement + tables de l'app | `python src/train.py --rebuild` (puis `python src/train.py` pour réentraîner sur les données déjà traitées) |
+| 2 bis. Tables de l'app seules (sans réentraîner) | `python -m src.webapp_artifacts` |
 | 3. Notebook (ré-exécution) | `jupyter nbconvert --to notebook --execute --inplace notebooks/01_Projet_AirBnB_IA.ipynb` |
 | 4. Web App | `streamlit run app/streamlit_app.py` → http://localhost:8501 |
 | 5. Slides | `python docs/presentation/build_slides.py` |
-| Tests | `pytest -q` |
+| Tests & lint | `pytest -q` · `ruff check src app tests` |
 
 > Les étapes 2 à 5 lisent les fichiers produits par l'étape 1 et 2 (`data/`, `models/*.joblib`),
 > volontairement non versionnés : lancez la collecte puis l'entraînement après un clone.
 
 ---
 
-## Web App
+## Web App « Argus IA AirBnB »
+
+`streamlit run app/streamlit_app.py` → http://localhost:8501
 
 | Onglet | Contenu |
 |---|---|
-| 💶 Simulateur de prix | formulaire pré-rempli (Vieux Lyon), prix conseillé, fourchette 80 %, comparaison quartier / logements comparables, facteurs SHAP |
-| 🗺️ Explorateur multi-villes | KPIs par ville, distribution des prix, types de location, top quartiers, carte interactive |
-| 📈 Évolution temporelle | prix médian, volume d'annonces, disponibilité et occupation par trimestre |
-| 🤖 Performance des modèles | R² / MAE des 10 modèles, réel vs prédit, importance des variables, régression simple par ville |
+| 💶 Simulateur de prix IA | formulaire en 4 blocs (localisation, capacité, équipements, réputation), prix conseillé au format français, fourchette 80 % et badge de confiance, jauge de position sur le marché (quartier, comparables, ville), **cascade SHAP** du logement type de la ville vers le logement saisi, **5 logements réels similaires** (plus proches voisins) |
+| 🗺️ Observatoire des 4 métropoles | KPIs comparatifs (prix médian / moyen, logements entiers, superhosts, note), carte avec zoom automatique sur la ville choisie, distributions par ville et par type de bien, top 10 des quartiers les plus chers / abordables |
+| 📈 Dynamique temporelle | volume d'annonces, part réservable, prix médian, disponibilité par trimestre (déc. 2025 → sept. 2026) et note méthodologique sur les snapshots |
+| 🧪 Laboratoire IA & performance | 4 modèles présentés (+ les 10 comparés), réel vs prédit, erreurs par tranche de prix et par ville, variables les plus déterminantes |
+| 🧭 Architecture & méthodologie | schéma du pipeline, volumétrie, choix techniques (log-prix, 85 vs 90 colonnes, anti-fuite), livrables |
+
+**Barre latérale** : 4 scénarios en 1 clic (Vieux Lyon, studio Marais, échoppe Chartrons,
+villa Biarritz) et filtres globaux (villes, type de logement, gamme de prix, superhost, trimestre).
+
+**Performances** : l'application lit six tables Parquet pré-calculées par `src/train.py`
+(`data/processed/webapp/`, ≈ 5 Mo au total) au lieu de l'historique complet (≈ 370 Mo en
+mémoire), met en cache modèle et tables, et ne calcule que l'onglet ouvert
+(`st.tabs(..., on_change="rerun")`). Mesuré dans le navigateur : **≈ 0,9 s** jusqu’au prix affiché
+pour une nouvelle visite (contre ≈ 30 s auparavant) ; la toute première visite après le
+démarrage du serveur prend ≈ 5 s (chargement des bibliothèques Python). Si les tables
+manquent mais que `data/processed/` existe, l'application les reconstruit seule au premier
+lancement.
 
 ![Simulateur](docs/figures/app_simulateur.png)
 

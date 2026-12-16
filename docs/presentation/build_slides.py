@@ -19,13 +19,18 @@ from pptx.dml.color import RGBColor
 from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
-from pptx.util import Emu, Inches, Pt
+from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from src.config import (  # noqa: E402
-    CITIES, FIGURES_DIR, HISTORY_PATH, MANIFEST_PATH, METRICS_PATH, VIEUX_LYON_EXAMPLE,
+    CITIES,
+    FIGURES_DIR,
+    HISTORY_PATH,
+    MANIFEST_PATH,
+    METRICS_PATH,
+    VIEUX_LYON_EXAMPLE,
 )
 from src.viz import CITY_COLORS  # noqa: E402
 
@@ -98,7 +103,8 @@ def bullets(slide, x, y, w, h, items, size=16, color=INK, gap=8):
         if head:
             r = p.add_run()
             r.text = head
-            r.font.size, r.font.bold, r.font.color.rgb, r.font.name = Pt(size), True, rgb(color), FONT
+            f = r.font
+            f.size, f.bold, f.color.rgb, f.name = Pt(size), True, rgb(color), FONT
         r = p.add_run()
         r.text = tail
         r.font.size, r.font.color.rgb, r.font.name = Pt(size), rgb(color), FONT
@@ -349,9 +355,11 @@ def build() -> Path:
         rect(s, x, y, 1.18, 0.48, fill=WHITE, line=LINE)
         text(s, x, y + 0.08, 1.18, 0.35, name, size=12, color=INK, align=PP_ALIGN.CENTER)
     text(s, 7.4, 3.9, 5.3, 0.4, [[("Dépôt Git", {"size": 18, "bold": True, "color": NAVY})]])
-    tree = ("src/            pipeline réutilisable\nnotebooks/      notebook exécuté (7 chapitres)\n"
+    tree = ("src/            pipeline réutilisable\n"
+            "notebooks/      notebook exécuté (7 chapitres)\n"
             "app/            Web App Streamlit\nmodels/         métriques + pipeline .joblib\n"
-            "docs/           figures, inventaire, slides\ntests/          pytest (unitaires + app)\n"
+            "docs/           figures, inventaire, slides\n"
+            "tests/          pytest (unitaires + app)\n"
             "data/           ignoré par Git (régénérable)")
     rect(s, 7.4, 4.4, 5.3, 2.3, fill=NAVY)
     text(s, 7.6, 4.55, 5.0, 2.1, tree.split("\n"), size=12, color=WHITE, font="Courier New",
@@ -589,16 +597,17 @@ def build() -> Path:
          f"{fr(meta['reference_prices']['neighbourhood']['lyon|5e Arrondissement'])} €",
          size=14, color=ICE)
     bullets(s, 9.0, 4.65, 3.9, 2.3, [
-        "Simulateur + facteurs explicatifs (SHAP)",
-        "Explorateur 4 villes + carte",
-        "Évolution trimestrielle",
-        "Performance des modèles",
+        "Simulateur + cascade SHAP + comparables",
+        "Scénarios en 1 clic",
+        "Observatoire 4 villes + carte",
+        "Dynamique, laboratoire, méthodologie",
     ], size=14, gap=4)
 
     # 15 — Conclusion ----------------------------------------------------------
     s = new_slide(prs, "Limites, perspectives & conclusion", dark=True)
     cols = [("Ce qu'on retient", [
-        f"Du R² {fr(simple.r2, 2)} (cours) au R² {fr(best.r2, 2)} : la localisation et le non-linéaire "
+        f"Du R² {fr(simple.r2, 2)} (cours) au R² {fr(best.r2, 2)} : la localisation et le "
+        "non-linéaire "
         "font la différence.",
         f"Erreur médiane ≈ {fr(best.median_ape, 0)} % : un prix conseillé utile, avec fourchette.",
         "Pipeline reproductible, testé, sans fuite entre snapshots."]),

@@ -9,7 +9,7 @@ import json
 import logging
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import joblib
@@ -27,14 +27,27 @@ from sklearn.preprocessing import StandardScaler
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.config import (  # noqa: E402
-    CITIES, HISTORY_PATH, METRICS_PATH, MODELS_DIR, PIPELINE_PATH, PROCESSED_DIR,
-    RANDOM_STATE, TEST_SIZE, TRAIN_VIEW_PATH,
+    CITIES,
+    HISTORY_PATH,
+    METRICS_PATH,
+    MODELS_DIR,
+    PIPELINE_PATH,
+    PROCESSED_DIR,
+    RANDOM_STATE,
+    TEST_SIZE,
+    TRAIN_VIEW_PATH,
 )
 from src.features import (  # noqa: E402
-    ALL_FEATURES, BASELINE_FEATURES, CATEGORICAL_FEATURES, NUMERIC_FEATURES,
-    add_features, linear_preprocessor, tree_preprocessor,
+    ALL_FEATURES,
+    BASELINE_FEATURES,
+    CATEGORICAL_FEATURES,
+    NUMERIC_FEATURES,
+    add_features,
+    linear_preprocessor,
+    tree_preprocessor,
 )
 from src.preprocessing import build_datasets  # noqa: E402
+from src.webapp_artifacts import WEBAPP_DIR, build_webapp_artifacts  # noqa: E402
 
 log = logging.getLogger("train")
 TARGET = "price"
@@ -48,7 +61,8 @@ def prepare_data(rebuild: bool = False) -> tuple[pd.DataFrame, pd.DataFrame, dic
     """Construit (ou recharge) l'historique et la vue modèle enrichie des features."""
     journal_path = PROCESSED_DIR / "preprocessing_journal.json"
     if not rebuild and HISTORY_PATH.exists() and TRAIN_VIEW_PATH.exists():
-        journal = json.loads(journal_path.read_text(encoding="utf-8")) if journal_path.exists() else {}
+        journal = (json.loads(journal_path.read_text(encoding="utf-8"))
+                   if journal_path.exists() else {})
         return pd.read_parquet(HISTORY_PATH), pd.read_parquet(TRAIN_VIEW_PATH), journal
     history, model_view, journal = build_datasets()
     history = add_features(history)
@@ -247,7 +261,7 @@ def save_artifacts(best_name: str, best_model, results: pd.DataFrame, simple_cit
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     joblib.dump(best_model, PIPELINE_PATH, compress=3)
     meta = {
-        "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "trained_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "best_model": best_name,
         "target_transform": "log1p" if "log" in best_name else "none",
         "features": ALL_FEATURES,
@@ -294,6 +308,9 @@ def run(rebuild: bool = False) -> dict:
     importance = feature_importance(fitted[best_name])
     save_artifacts(best_name, fitted[best_name], results, simple_city, preds, importance,
                    model_view, journal)
+    t0 = time.perf_counter()
+    build_webapp_artifacts(history, model_view, preds, best_name)
+    log.info("artefacts Web App écrits dans %s (%.1fs)", WEBAPP_DIR, time.perf_counter() - t0)
     return {"results": results, "best": best_name, "simple_city": simple_city}
 
 

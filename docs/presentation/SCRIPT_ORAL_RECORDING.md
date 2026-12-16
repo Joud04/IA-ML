@@ -14,8 +14,10 @@ Conventions :
 
 1. Ouvrir un terminal à la racine du dépôt et activer l'environnement :
    `.venv\Scripts\activate`
-2. Lancer la Web App **avant** l'enregistrement (le premier chargement prend ~30 s) :
-   `streamlit run app/streamlit_app.py` → onglet navigateur sur `http://localhost:8501`.
+2. Lancer la Web App **avant** l'enregistrement et l'ouvrir une première fois (la toute première
+   visite après démarrage du serveur prend ~5 s, les suivantes < 1 s) :
+   `streamlit run app/streamlit_app.py` → `http://localhost:8501`. Fenêtre en 1600 × 1000 environ,
+   barre latérale ouverte.
 3. Ouvrir dans des onglets / fenêtres prêts :
    - le dépôt dans VS Code (arborescence visible) ;
    - `notebooks/01_Projet_AirBnB_IA.ipynb` (déjà exécuté, positionné en haut) ;
@@ -119,11 +121,13 @@ Conventions :
 | 0:00 | VS Code | Montrer l'arborescence : `src/`, `notebooks/`, `app/`, `tests/`, `docs/`. Ouvrir `src/preprocessing.py` sur `clean_price`. | « Voici le nettoyage du prix : on retire le dollar, les virgules et les espaces, sans jamais tronquer. » |
 | 0:20 | Terminal | `git log --oneline` puis `pytest -q` (résultat : tous les tests passent). | « Le dépôt est propre et les tests passent. » |
 | 0:35 | Notebook | Défiler rapidement : sommaire → chapitre 3d (démo de troncature) → tableau comparatif 7c. | « Le notebook est exécuté de bout en bout, chapitre par chapitre. » |
-| 1:00 | Web App — Simulateur | Montrer le formulaire pré-rempli Vieux Lyon. Lire le prix conseillé et la fourchette. | « Pour le Vieux Lyon, le modèle conseille environ 170 euros, avec une fourchette de 125 à 245 euros. C'est plus que la médiane du quartier, car la plupart des annonces sont plus petites ; comparé aux logements de 4 voyageurs à Lyon, l'écart est plus raisonnable. » |
-| 1:25 | Simulateur | Pointer le graphique « ce qui tire le prix ». | « La proximité du centre et la capacité poussent le prix vers le haut ; le quartier, moins cher que la moyenne du jeu, le tire vers le bas. » |
-| 1:40 | Simulateur | Passer **Voyageurs** de 4 à 6 et activer **Climatisation**, puis changer la ville en **Paris** (quartier par défaut). | « Si on change la capacité ou la ville, l'estimation se met à jour instantanément. » |
-| 2:00 | Explorateur | Ouvrir l'onglet, montrer KPIs + boxplots, puis la carte de Paris. | « L'explorateur compare les quatre marchés. » |
-| 2:15 | Évolution / Performance | Ouvrir Évolution (courbe Pays Basque), puis Performance (barres MAE, réel vs prédit). | « Et cet onglet retrace toute la progression des modèles. » |
+| 0:55 | Web App — bannière | Montrer la bannière (397 647 annonces, 4 villes, 4 trimestres) et les 5 onglets. | « L'application reprend tout le projet en cinq onglets. » |
+| 1:00 | Simulateur | Scénario par défaut « Cas du cours — Cœur Vieux Lyon ». Lire la carte de prix et le badge de confiance. | « Pour le Vieux Lyon, le modèle conseille environ 171 euros, avec une fourchette de 125 à 246 euros, et une confiance élevée : plus de 500 annonces comparables dans le quartier. » |
+| 1:15 | Simulateur | Pointer la jauge puis la cascade « Pourquoi ce prix ? ». | « Le logement type à Lyon vaut 129 euros ; ce qui fait monter le prix ici, c'est surtout la capacité, plus 60 euros. Les cinq vrais logements voisins juste en dessous montrent la dispersion du marché. » |
+| 1:35 | Barre latérale | Cliquer le scénario **Pays Basque — Villa Biarritz**, puis **Paris — Studio Marais**. | « En un clic je change de cas : une villa avec piscine à Biarritz, puis un studio dans le Marais ; tout se recalcule instantanément. » |
+| 1:55 | Observatoire | Ouvrir l'onglet, montrer les KPIs, choisir « Zoom sur : Pays Basque » sur la carte, puis le top 10 des quartiers. | « L'observatoire compare les quatre marchés ; la carte se recentre automatiquement sur la ville choisie. » |
+| 2:10 | Dynamique temporelle | Montrer les courbes et la note méthodologique. | « Seul le Pays Basque monte nettement avant l'été ; le snapshot de décembre n'a pas de prix, ce qui est expliqué ici. » |
+| 2:20 | Laboratoire / Méthodologie | Laboratoire : barres R²/MAE et réel vs prédit ; Méthodologie : schéma du pipeline. | « Et ces deux derniers onglets documentent la performance et toute la chaîne de traitement. » |
 | 2:30 | Retour au diaporama | Slide 15. | — |
 
 **Plan B** si l'application ne répond pas : montrer la capture `docs/figures/app_simulateur.png`

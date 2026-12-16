@@ -1,0 +1,21 @@
+[project]
+name = "airbnb-prix-ia"
+version = "1.1.0"
+description = "Estimation et observatoire des prix Airbnb sur 4 métropoles françaises"
+authors = [{ name = "Joud Atallah" }]
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["notebooks", ".venv", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E402", "E731", "B008", "B023", "B905"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

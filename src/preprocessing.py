@@ -14,8 +14,14 @@ import numpy as np
 import pandas as pd
 
 from src.config import (
-    BOOL_COLUMNS, CITIES, MANIFEST_PATH, PRICE_MAX, PRICE_MIN, RAW_DIR,
-    REVIEW_SCORE_COLUMNS, SELECTED_COLUMNS,
+    BOOL_COLUMNS,
+    CITIES,
+    MANIFEST_PATH,
+    PRICE_MAX,
+    PRICE_MIN,
+    RAW_DIR,
+    REVIEW_SCORE_COLUMNS,
+    SELECTED_COLUMNS,
 )
 
 log = logging.getLogger(__name__)
@@ -107,7 +113,7 @@ def is_shared_bath(series: pd.Series) -> pd.Series:
 
 def to_binary(series: pd.Series) -> pd.Series:
     """Booléens Inside Airbnb `t`/`f` → 1/0 (NaN conservé)."""
-    mapping = {"t": 1, "f": 0, "true": 1, "false": 0, True: 1, False: 0, 1: 1, 0: 0}
+    mapping = {"t": 1, "f": 0, "true": 1, "false": 0, True: 1, False: 0}  # 1/0 ≡ True/False
     return series.map(lambda v: mapping.get(v.lower() if isinstance(v, str) else v, np.nan)
                       ).astype(float)
 

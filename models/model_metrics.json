@@ -1,5 +1,5 @@
 {
-  "trained_at": "2026-12-16T15:10:09+00:00",
+  "trained_at": "2026-12-16T15:58:51+00:00",
   "best_model": "LightGBM — log(prix)",
   "target_transform": "log1p",
   "features": [
@@ -106,7 +106,7 @@
       "rmse": 86.4804,
       "mae": 51.8564,
       "median_ape": 17.5224,
-      "fit_s": 23.2
+      "fit_s": 23.7
     },
     {
       "modèle": "HistGradientBoosting — log(prix)",
@@ -118,7 +118,7 @@
       "rmse": 87.9119,
       "mae": 52.8569,
       "median_ape": 17.9346,
-      "fit_s": 8.6
+      "fit_s": 10.7
     },
     {
       "modèle": "LightGBM — prix",
@@ -130,7 +130,7 @@
       "rmse": 85.6904,
       "mae": 53.5652,
       "median_ape": 18.7543,
-      "fit_s": 20.4
+      "fit_s": 19.7
     },
     {
       "modèle": "HistGradientBoosting — prix",
@@ -142,7 +142,7 @@
       "rmse": 87.8846,
       "mae": 55.2843,
       "median_ape": 19.4258,
-      "fit_s": 8.6
+      "fit_s": 6.1
     },
     {
       "modèle": "Random Forest — log(prix)",
@@ -154,7 +154,7 @@
       "rmse": 94.5201,
       "mae": 56.1591,
       "median_ape": 18.8856,
-      "fit_s": 27.1
+      "fit_s": 20.6
     },
     {
       "modèle": "Régression multiple v2 — log(prix)",
@@ -166,7 +166,7 @@
       "rmse": 111.5287,
       "mae": 64.1589,
       "median_ape": 21.3789,
-      "fit_s": 1.6
+      "fit_s": 1.5
     },
     {
       "modèle": "Ridge — log(prix)",
@@ -178,7 +178,7 @@
       "rmse": 111.641,
       "mae": 64.1939,
       "median_ape": 21.4258,
-      "fit_s": 0.8
+      "fit_s": 0.6
     },
     {
       "modèle": "Régression multiple v2 (toutes variables)",
@@ -190,7 +190,7 @@
       "rmse": 106.4975,
       "mae": 71.6097,
       "median_ape": 28.5772,
-      "fit_s": 1.7
+      "fit_s": 1.4
     },
     {
       "modèle": "Régression multiple v1 (baseline cours)",
@@ -202,7 +202,7 @@
       "rmse": 145.8337,
       "mae": 102.3845,
       "median_ape": 40.6438,
-      "fit_s": 0.1
+      "fit_s": 0.0
     },
     {
       "modèle": "Régression linéaire simple (accommodates)",
@@ -1280,11 +1280,21 @@
       397647,
       92
     ],
-    "unique_listings": 137241,
+    "selected_shape": [
+      397647,
+      36
+    ],
     "exact_duplicates_removed": 0,
+    "price_missing_pct": 51.67,
+    "history_shape": [
+      397647,
+      39
+    ],
+    "unique_listings": 137241,
+    "with_price": 87451,
     "model_view_shape": [
       85294,
-      49
+      39
     ]
   }
 }
