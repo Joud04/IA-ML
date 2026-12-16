@@ -1,0 +1,17 @@
+ville,date_snapshot,url,nb_lignes,nb_colonnes,taille_mo
+Bordeaux,2025-12-22,https://data.insideairbnb.com/france/nouvelle-aquitaine/bordeaux/2025-12-22/data/listings.csv.gz,12180,85,5.44
+Bordeaux,2026-03-25,https://data.insideairbnb.com/france/nouvelle-aquitaine/bordeaux/2026-03-25/data/listings.csv.gz,6822,90,3.91
+Bordeaux,2026-06-22,https://data.insideairbnb.com/france/nouvelle-aquitaine/bordeaux/2026-06-22/data/listings.csv.gz,12217,90,6.55
+Bordeaux,2026-09-17,https://data.insideairbnb.com/france/nouvelle-aquitaine/bordeaux/2026-09-17/data/listings.csv.gz,12063,90,6.37
+Lyon,2025-12-22,https://data.insideairbnb.com/france/auvergne-rhone-alpes/lyon/2025-12-22/data/listings.csv.gz,9800,85,4.07
+Lyon,2026-03-25,https://data.insideairbnb.com/france/auvergne-rhone-alpes/lyon/2026-03-25/data/listings.csv.gz,4403,90,2.47
+Lyon,2026-06-22,https://data.insideairbnb.com/france/auvergne-rhone-alpes/lyon/2026-06-22/data/listings.csv.gz,9317,90,4.75
+Lyon,2026-09-17,https://data.insideairbnb.com/france/auvergne-rhone-alpes/lyon/2026-09-17/data/listings.csv.gz,9201,90,4.53
+Paris,2025-12-13,https://data.insideairbnb.com/france/ile-de-france/paris/2025-12-13/data/listings.csv.gz,82045,85,37.73
+Paris,2026-03-21,https://data.insideairbnb.com/france/ile-de-france/paris/2026-03-21/data/listings.csv.gz,38075,90,22.38
+Paris,2026-06-16,https://data.insideairbnb.com/france/ile-de-france/paris/2026-06-16/data/listings.csv.gz,77679,90,41.09
+Paris,2026-09-16,https://data.insideairbnb.com/france/ile-de-france/paris/2026-09-16/data/listings.csv.gz,77149,90,40.35
+Pays Basque,2025-12-25,https://data.insideairbnb.com/france/pyr%C3%A9n%C3%A9es-atlantiques/pays-basque/2025-12-25/data/listings.csv.gz,11311,85,5.31
+Pays Basque,2026-03-26,https://data.insideairbnb.com/france/pyr%C3%A9n%C3%A9es-atlantiques/pays-basque/2026-03-26/data/listings.csv.gz,11519,90,6.44
+Pays Basque,2026-06-23,https://data.insideairbnb.com/france/pyr%C3%A9n%C3%A9es-atlantiques/pays-basque/2026-06-23/data/listings.csv.gz,12081,90,6.94
+Pays Basque,2026-09-19,https://data.insideairbnb.com/france/pyr%C3%A9n%C3%A9es-atlantiques/pays-basque/2026-09-19/data/listings.csv.gz,11785,90,6.63
