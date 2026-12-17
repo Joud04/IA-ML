@@ -14,6 +14,7 @@ VIEUX_LYON = {
     "accommodates": 4, "bedrooms": 2, "beds": 2, "bathrooms": 1.0,
     "amenities": ["wifi", "kitchen", "washer"], "superhost": False,
     "rating": 4.79, "number_of_reviews": 58,
+    "latitude": VIEUX_LYON_EXAMPLE["latitude"], "longitude": VIEUX_LYON_EXAMPLE["longitude"],
 }
 
 
@@ -73,3 +74,18 @@ def test_openapi_docs_available():
     r = client.get("/openapi.json")
     assert r.status_code == 200
     assert "/predict" in r.json()["paths"]
+
+
+@needs_model
+def test_api_matches_web_app_simulator():
+    """Même saisie que le scénario « Cas du cours » de la Web App → même prix."""
+    from src.predict import predict_price
+
+    app_record = {**VIEUX_LYON_EXAMPLE, "minimum_nights": 2, "instant_bookable": 1,
+                  "host_is_superhost": 0, "bath_shared": 0, "amenities_count": 30,
+                  "reviews_per_month": None, "has_wifi": 1, "has_kitchen": 1, "has_washer": 1,
+                  "has_ac": 0, "has_parking": 0, "has_pool": 0, "has_elevator": 0,
+                  "has_workspace": 0}
+    expected = predict_price(app_record)["price"]
+    got = client.post("/predict", json=VIEUX_LYON).json()["prix_conseille"]
+    assert got == pytest.approx(expected, abs=0.01)

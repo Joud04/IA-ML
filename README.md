@@ -16,7 +16,7 @@ Pour l’appartement du cours, avec deux chambres, deux lits, une salle de bain 
 
 | Livrable | Lien |
 |---|---|
-| **Tableau Trello (répartition des tâches Joud / Walid)** | 🔜 *lien à ajouter : le tableau n'est pas encore créé* |
+| **Tableau Trello (répartition des tâches Joud / Walid)** | https://trello.com/b/tgmfYytc/projet-air-bnb |
 | **Support de présentation (15 slides)** | https://github.com/Joud04/IA-ML/blob/main/docs/presentation/Presentation_AirBnB_IA.pptx |
 | **Web App déployée (Streamlit Community Cloud)** | 🔜 *URL à ajouter après le déploiement* — en local : `streamlit run app/streamlit_app.py` |
 | **API de prédiction (FastAPI)** | en local : `uvicorn app.api:app --reload` → documentation interactive http://127.0.0.1:8000/docs |
@@ -130,13 +130,15 @@ uvicorn app.api:app --reload
 curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
      -d '{"city": "lyon", "neighbourhood": "5e Arrondissement", "accommodates": 4,
           "bedrooms": 2, "beds": 2, "bathrooms": 1, "amenities": ["wifi", "kitchen", "washer"],
-          "rating": 4.79, "number_of_reviews": 58}'
+          "rating": 4.79, "number_of_reviews": 58, "latitude": 45.7622, "longitude": 4.8271}'
 ```
 
 `GET /health` renvoie le statut et les métriques de test du modèle retenu (R², MAE, RMSE, erreur
 relative médiane) ; `POST /predict` valide la saisie (ville, quartier connu, capacité 1–16,
 équipements…) et renvoie le prix conseillé, la fourchette indicative 80 % et l'écart à la médiane
-du quartier.
+du quartier. Les champs facultatifs reprennent les valeurs par défaut du simulateur (30 équipements,
+2 nuits minimum, réservation instantanée ; position = centre du quartier si elle n'est pas
+fournie) : l'exemple ci-dessus renvoie le même prix que la Web App pour le cas Vieux Lyon (≈ 197 €).
 
 ### Déploiement sur Streamlit Community Cloud
 

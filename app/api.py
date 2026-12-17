@@ -35,8 +35,11 @@ class Logement(BaseModel):
         "city": "lyon", "neighbourhood": VIEUX_LYON_EXAMPLE["neighbourhood_cleansed"],
         "room_type": "Entire home/apt", "property_type": "Entire rental unit",
         "accommodates": 4, "bedrooms": 2, "beds": 2, "bathrooms": 1.0,
-        "amenities": ["wifi", "kitchen", "washer"], "superhost": False,
-        "rating": 4.79, "number_of_reviews": 58}})
+        "amenities": ["wifi", "kitchen", "washer"], "amenities_count": 30,
+        "superhost": False, "instant_bookable": True, "minimum_nights": 2,
+        "rating": 4.79, "number_of_reviews": 58,
+        "latitude": VIEUX_LYON_EXAMPLE["latitude"],
+        "longitude": VIEUX_LYON_EXAMPLE["longitude"]}})
 
     city: City
     neighbourhood: str = Field(min_length=1, description="quartier Inside Airbnb")
@@ -47,6 +50,10 @@ class Logement(BaseModel):
     beds: int = Field(1, ge=0, le=30)
     bathrooms: float = Field(1.0, ge=0, le=8)
     amenities: list[Amenity] = Field(default_factory=list)
+    # Valeurs par défaut identiques au formulaire du simulateur de la Web App
+    amenities_count: int = Field(30, ge=0, le=100, description="nombre total d'équipements")
+    minimum_nights: int = Field(2, ge=1, le=30)
+    instant_bookable: bool = True
     superhost: bool = False
     rating: float | None = Field(None, ge=0, le=5, description="note moyenne sur 5")
     number_of_reviews: int | None = Field(None, ge=0)
@@ -97,6 +104,8 @@ def to_record(item: Logement, meta: dict) -> dict:
         "accommodates": item.accommodates, "bedrooms": item.bedrooms, "beds": item.beds,
         "bathrooms": item.bathrooms, "bath_shared": 0,
         "host_is_superhost": int(item.superhost), "review_scores_rating": item.rating,
+        "amenities_count": item.amenities_count, "minimum_nights": item.minimum_nights,
+        "instant_bookable": int(item.instant_bookable),
         "number_of_reviews": item.number_of_reviews, "latitude": lat, "longitude": lon,
         **{flag: int(flag.removeprefix("has_") in item.amenities) for flag in AMENITY_FLAGS},
     }
