@@ -811,7 +811,7 @@ def tab_lab(meta: dict, f: dict) -> None:
                f"{fr(meta['split_by_host']['calibration'])} pour la fourchette, "
                f"{fr(meta['n_test'])} pour le test. Les hôtes sont distincts.")
     form = meta["form_metrics"]
-    st.write(f"Avec la forêt dédiée au formulaire, la MAE atteint {eur(form['mae'], 1)}. "
+    st.write(f"Avec {meta['form_model']} sur le formulaire, la MAE atteint {eur(form['mae'], 1)}. "
              f"La fourchette couvre {pct(form['coverage_pct'], 1)} des prix du test.")
     st.caption("Le simulateur utilise uniquement les informations disponibles à la saisie. "
                "Le test du formulaire suppose que la position exacte est renseignée.")
@@ -840,6 +840,14 @@ def tab_lab(meta: dict, f: dict) -> None:
     with st.expander("Voir tous les modèles en validation"):
         st.dataframe(res[["modèle", "famille", "cible", "r2_train", "r2", "rmse", "mae",
                           "median_ape", "fit_s"]].round(3), hide_index=True, width="stretch")
+
+        extra_path = METRICS_PATH.with_name("extra_validation.json")
+        if extra_path.exists():
+            extra = json.loads(extra_path.read_text(encoding="utf-8"))
+            if extra["n_validation"] == meta["split_by_host"]["validation"]:
+                st.caption("Essais complémentaires sur les mêmes hôtes de validation")
+                table = pd.DataFrame(extra["scores"]).T.sort_values("mae")
+                st.dataframe(table.round(3), width="stretch")
 
     p = load_table("predictions_test")
     p = p[p.city.isin(f["cities"]) & p.room_type.isin(f["rooms"])]
@@ -891,6 +899,8 @@ def tab_lab(meta: dict, f: dict) -> None:
                    "à peu près proportionnelle au prix, d'où une fourchette multiplicative.")
 
     st.markdown("#### Variables les plus déterminantes du modèle retenu")
+    st.caption("On mélange chaque variable à tour de rôle sur un échantillon d’apprentissage. "
+               "Plus l’erreur augmente, plus le modèle utilise cette variable.")
     imp = pd.DataFrame(meta["feature_importance"]).head(15).iloc[::-1]
     fig = go.Figure(go.Bar(
         x=imp.importance_pct, y=imp.variable.map(lambda v: FEATURE_LABELS.get(v, v)),
@@ -917,7 +927,7 @@ def tab_method(meta: dict) -> None:
              ("Feature engineering", "équipements (nombre + 8 indicateurs), distance Haversine "
                                      "au centre"),
              (meta["best_model"], "sélection par MAE sur la validation"),
-             ("Simulateur", "forêt dédiée aux 29 variables disponibles à la saisie")]
+             ("Simulateur", f"{meta['form_model']} sur 29 variables")]
     cols = st.columns([1, .16] * (len(steps) - 1) + [1])
     for i, (title, body) in enumerate(steps):
         cols[2 * i].markdown(f"<div class='step'><div class='num'>{i + 1}</div><br><b>{title}"
@@ -943,7 +953,7 @@ def tab_method(meta: dict) -> None:
         ("Périmètre", "Prix de 15 à 1 000 €, capacité de 1 à 16 voyageurs."),
         ("Fourchette", "Quantiles 10 % et 90 % du rapport prix observé sur prix prédit "
          "par ville, estimés sur un groupe de calibration indépendant."),
-        ("Test final", "Une forêt sur les annonces complètes et une sur les champs du formulaire."),
+        ("Test final", "Deux modèles évalués sur les mêmes annonces."),
     ]
     for row in (cards[:3], cards[3:]):
         for col, (title, body) in zip(st.columns(3), row):

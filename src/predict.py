@@ -15,7 +15,7 @@ from src.forest_variants import FORM_FEATURES
 
 @lru_cache(maxsize=1)
 def load_model():
-    """Charge la forêt entraînée sur les champs du simulateur."""
+    """Charge le modèle entraîné sur les champs du simulateur."""
     return joblib.load(FORM_PATH)
 
 

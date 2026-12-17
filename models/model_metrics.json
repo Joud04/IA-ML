@@ -1,6 +1,11 @@
 {
-  "trained_at": "2026-12-17T13:29:20+00:00",
-  "best_model": "Random Forest — Standard, tirage 100 %",
+  "trained_at": "2026-12-17T14:16:13+00:00",
+  "best_model": "HistGradientBoosting — log(prix)",
+  "form_model": "HistGradientBoosting",
+  "form_validation_mae": {
+    "Random Forest": 61.4941360126346,
+    "HistGradientBoosting": 60.145154713251294
+  },
   "target_transform": "log1p",
   "features": [
     "city",
@@ -131,62 +136,62 @@
   },
   "n_train": 63090,
   "test_metrics": {
-    "r2": 0.6717228091817729,
-    "rmse": 100.27583301710723,
-    "mae": 58.435667329753294,
-    "median_ape": 19.57599240188528,
-    "coverage_pct": 79.09,
-    "within_20_euros_pct": 35.49,
+    "r2": 0.7064873871017114,
+    "rmse": 94.81767646154367,
+    "mae": 55.694909433419994,
+    "median_ape": 18.597554916635204,
+    "coverage_pct": 79.72,
+    "within_20_euros_pct": 36.51,
     "by_city": {
       "bordeaux": {
         "n": 1314,
-        "mae": 38.59369352091595,
-        "coverage_pct": 76.79
+        "mae": 36.943928981315885,
+        "coverage_pct": 76.64
       },
       "lyon": {
         "n": 1127,
-        "mae": 31.384386532263353,
-        "coverage_pct": 77.46
+        "mae": 30.68876750094655,
+        "coverage_pct": 76.93
       },
       "paris": {
         "n": 9187,
-        "mae": 66.01613211572071,
-        "coverage_pct": 79.47
+        "mae": 62.46042174525899,
+        "coverage_pct": 80.08
       },
       "pays-basque": {
         "n": 1776,
-        "mae": 51.06934810390911,
-        "coverage_pct": 79.84
+        "mae": 50.43924989687579,
+        "coverage_pct": 81.93
       }
     }
   },
   "form_metrics": {
-    "r2": 0.6296367910152032,
-    "rmse": 106.50986726612146,
-    "mae": 62.40617900641563,
-    "median_ape": 20.678922083353214,
-    "coverage_pct": 79.88,
-    "within_20_euros_pct": 33.72,
+    "r2": 0.6491610422949767,
+    "rmse": 103.6644458210385,
+    "mae": 60.84092712510663,
+    "median_ape": 20.25613823702438,
+    "coverage_pct": 79.82,
+    "within_20_euros_pct": 34.5,
     "by_city": {
       "bordeaux": {
         "n": 1314,
-        "mae": 39.63141287582837,
-        "coverage_pct": 77.85
+        "mae": 38.37758137497939,
+        "coverage_pct": 77.63
       },
       "lyon": {
         "n": 1127,
-        "mae": 33.19717131296618,
-        "coverage_pct": 77.37
+        "mae": 32.77406689863535,
+        "coverage_pct": 77.64
       },
       "paris": {
         "n": 9187,
-        "mae": 71.30263136131492,
-        "coverage_pct": 80.54
+        "mae": 69.17207106944166,
+        "coverage_pct": 80.31
       },
       "pays-basque": {
         "n": 1776,
-        "mae": 51.771543072659604,
-        "coverage_pct": 79.56
+        "mae": 52.17536877729945,
+        "coverage_pct": 80.29
       }
     }
   },
@@ -199,6 +204,30 @@
     "pays-basque": "Pays Basque"
   },
   "results": [
+    {
+      "modèle": "HistGradientBoosting — log(prix)",
+      "famille": "Gradient Boosting",
+      "cible": "log(prix)",
+      "n_variables": 42,
+      "r2_train": 0.8132,
+      "r2": 0.7202,
+      "rmse": 91.208,
+      "mae": 54.755,
+      "median_ape": 18.6671,
+      "fit_s": 12.2
+    },
+    {
+      "modèle": "HistGradientBoosting — prix",
+      "famille": "Gradient Boosting",
+      "cible": "prix",
+      "n_variables": 42,
+      "r2_train": 0.8439,
+      "r2": 0.7222,
+      "rmse": 90.8869,
+      "mae": 57.1992,
+      "median_ape": 20.2144,
+      "fit_s": 4.7
+    },
     {
       "modèle": "Random Forest — Standard, tirage 100 %",
       "famille": "Random Forest",
@@ -391,198 +420,198 @@
   ],
   "feature_importance": [
     {
-      "variable": "accommodates",
-      "importance": 0.1617,
-      "importance_pct": 16.1703
+      "variable": "neighbourhood_cleansed",
+      "importance": 36.9074,
+      "importance_pct": 22.2177
     },
     {
-      "variable": "latitude",
-      "importance": 0.1358,
-      "importance_pct": 13.5788
+      "variable": "accommodates",
+      "importance": 22.5791,
+      "importance_pct": 13.5923
     },
     {
       "variable": "minimum_nights",
-      "importance": 0.1157,
-      "importance_pct": 11.5688
+      "importance": 22.0201,
+      "importance_pct": 13.2558
     },
     {
       "variable": "bedrooms",
-      "importance": 0.0841,
-      "importance_pct": 8.4123
+      "importance": 14.3871,
+      "importance_pct": 8.6608
     },
     {
       "variable": "bathrooms",
-      "importance": 0.0673,
-      "importance_pct": 6.7331
+      "importance": 5.8779,
+      "importance_pct": 3.5384
     },
     {
-      "variable": "longitude",
-      "importance": 0.0547,
-      "importance_pct": 5.4704
-    },
-    {
-      "variable": "dist_center_km",
-      "importance": 0.0383,
-      "importance_pct": 3.8334
-    },
-    {
-      "variable": "city",
-      "importance": 0.0316,
-      "importance_pct": 3.1592
-    },
-    {
-      "variable": "availability_90",
-      "importance": 0.0238,
-      "importance_pct": 2.3823
-    },
-    {
-      "variable": "beds",
-      "importance": 0.0215,
-      "importance_pct": 2.1547
-    },
-    {
-      "variable": "amenities_count",
-      "importance": 0.021,
-      "importance_pct": 2.095
-    },
-    {
-      "variable": "bathrooms_per_guest",
-      "importance": 0.0171,
-      "importance_pct": 1.7082
-    },
-    {
-      "variable": "availability_30",
-      "importance": 0.0167,
-      "importance_pct": 1.6743
-    },
-    {
-      "variable": "review_scores_location",
-      "importance": 0.0164,
-      "importance_pct": 1.6409
-    },
-    {
-      "variable": "has_ac",
-      "importance": 0.0158,
-      "importance_pct": 1.5774
-    },
-    {
-      "variable": "host_listings_count",
-      "importance": 0.0156,
-      "importance_pct": 1.5582
-    },
-    {
-      "variable": "availability_365",
-      "importance": 0.0156,
-      "importance_pct": 1.5563
-    },
-    {
-      "variable": "review_scores_cleanliness",
-      "importance": 0.0136,
-      "importance_pct": 1.3556
-    },
-    {
-      "variable": "bath_shared",
-      "importance": 0.0126,
-      "importance_pct": 1.2602
-    },
-    {
-      "variable": "bedrooms_per_guest",
-      "importance": 0.0112,
-      "importance_pct": 1.1237
-    },
-    {
-      "variable": "neighbourhood_cleansed",
-      "importance": 0.0111,
-      "importance_pct": 1.1102
-    },
-    {
-      "variable": "reviews_per_month",
-      "importance": 0.0106,
-      "importance_pct": 1.0634
+      "variable": "latitude",
+      "importance": 5.8226,
+      "importance_pct": 3.5051
     },
     {
       "variable": "property_type",
-      "importance": 0.0104,
-      "importance_pct": 1.038
+      "importance": 5.436,
+      "importance_pct": 3.2724
     },
     {
-      "variable": "room_type",
-      "importance": 0.0095,
-      "importance_pct": 0.9464
+      "variable": "availability_90",
+      "importance": 5.206,
+      "importance_pct": 3.1339
+    },
+    {
+      "variable": "dist_center_km",
+      "importance": 4.0258,
+      "importance_pct": 2.4235
     },
     {
       "variable": "review_scores_rating",
-      "importance": 0.0084,
-      "importance_pct": 0.837
+      "importance": 3.5555,
+      "importance_pct": 2.1404
     },
     {
-      "variable": "review_scores_value",
-      "importance": 0.0078,
-      "importance_pct": 0.7834
+      "variable": "host_listings_count",
+      "importance": 3.5278,
+      "importance_pct": 2.1237
+    },
+    {
+      "variable": "amenities_count",
+      "importance": 3.5131,
+      "importance_pct": 2.1148
+    },
+    {
+      "variable": "availability_30",
+      "importance": 3.3385,
+      "importance_pct": 2.0097
+    },
+    {
+      "variable": "review_scores_cleanliness",
+      "importance": 2.7805,
+      "importance_pct": 1.6738
+    },
+    {
+      "variable": "reviews_per_month",
+      "importance": 2.356,
+      "importance_pct": 1.4183
+    },
+    {
+      "variable": "longitude",
+      "importance": 2.3169,
+      "importance_pct": 1.3947
+    },
+    {
+      "variable": "has_ac",
+      "importance": 2.2324,
+      "importance_pct": 1.3439
+    },
+    {
+      "variable": "has_pool",
+      "importance": 2.0207,
+      "importance_pct": 1.2164
+    },
+    {
+      "variable": "availability_365",
+      "importance": 1.9265,
+      "importance_pct": 1.1597
+    },
+    {
+      "variable": "collection_month",
+      "importance": 1.8702,
+      "importance_pct": 1.1258
     },
     {
       "variable": "number_of_reviews",
-      "importance": 0.0077,
-      "importance_pct": 0.7653
-    },
-    {
-      "variable": "review_scores_accuracy",
-      "importance": 0.0068,
-      "importance_pct": 0.683
+      "importance": 1.7682,
+      "importance_pct": 1.0644
     },
     {
       "variable": "number_of_reviews_ltm",
-      "importance": 0.0064,
-      "importance_pct": 0.6422
+      "importance": 1.7136,
+      "importance_pct": 1.0316
+    },
+    {
+      "variable": "review_scores_value",
+      "importance": 1.5435,
+      "importance_pct": 0.9292
+    },
+    {
+      "variable": "review_scores_location",
+      "importance": 1.1328,
+      "importance_pct": 0.682
+    },
+    {
+      "variable": "review_scores_accuracy",
+      "importance": 1.1245,
+      "importance_pct": 0.6769
+    },
+    {
+      "variable": "has_washer",
+      "importance": 0.9574,
+      "importance_pct": 0.5763
+    },
+    {
+      "variable": "beds",
+      "importance": 0.9317,
+      "importance_pct": 0.5609
+    },
+    {
+      "variable": "bedrooms_per_guest",
+      "importance": 0.9116,
+      "importance_pct": 0.5488
+    },
+    {
+      "variable": "bath_shared",
+      "importance": 0.6462,
+      "importance_pct": 0.389
     },
     {
       "variable": "review_scores_checkin",
-      "importance": 0.006,
-      "importance_pct": 0.5988
+      "importance": 0.5107,
+      "importance_pct": 0.3074
     }
   ],
   "interval_ratios": {
     "bordeaux": [
-      0.7171679630493799,
-      1.503639861242188
+      0.7241521778861106,
+      1.4723241719479727
     ],
     "lyon": [
-      0.7045814038580309,
-      1.4658362184273503
+      0.705533986960061,
+      1.453776335319113
     ],
     "paris": [
-      0.6508691320877978,
-      1.5538275687701923
+      0.6629739827785188,
+      1.5198934157899358
     ],
     "pays-basque": [
-      0.6723301403835737,
-      1.5212864995996405
+      0.6538202869115302,
+      1.4880782253409357
     ],
     "global": [
-      0.666420654225702,
-      1.5304709730527037
+      0.6742351127130007,
+      1.5028373396396872
     ]
   },
   "full_interval_ratios": {
     "bordeaux": [
-      0.7257403694588465,
-      1.455574680822791
+      0.7422490435894735,
+      1.4370704512534824
     ],
     "lyon": [
-      0.7146678221428459,
-      1.4425348075027853
+      0.7235583643009359,
+      1.3941854804708083
     ],
     "paris": [
-      0.6782756044665625,
-      1.4840150820449112
+      0.6933777093539901,
+      1.455585911715735
     ],
     "pays-basque": [
-      0.6716945347463462,
-      1.4920922634353835
+      0.6630832590912419,
+      1.4810907795717565
     ],
     "global": [
-      0.6868914949591824,
-      1.477622979128915
+      0.6982313508931138,
+      1.4500341584697107
     ]
   },
   "reference_prices": {

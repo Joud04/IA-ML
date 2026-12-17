@@ -1,6 +1,13 @@
 {
-  "model": "Random Forest — Calendrier, tirage 100 %",
+  "model": "HistGradientBoosting — log(prix)",
+  "form_model": "HistGradientBoosting",
+  "form_validation_mae": {
+    "Random Forest": 60.81053794119009,
+    "HistGradientBoosting": 59.178481048917604
+  },
   "validation_mae": {
+    "HistGradientBoosting — log(prix)": 52.33499489638939,
+    "HistGradientBoosting — prix": 53.95558905849671,
     "Random Forest — Calendrier, tirage 100 %": 55.89833348367085,
     "Random Forest — Standard, tirage 100 %": 55.90519617910542,
     "Random Forest — log(prix), feuille ≥ 1, 50% des variables": 56.07174221798364,
@@ -24,15 +31,15 @@
     "median_ape": 41.86683765874747
   },
   "test": {
-    "r2": 0.6585794023896261,
-    "rmse": 105.16560304466887,
-    "mae": 61.62970033029697,
-    "median_ape": 19.56032668625044
+    "r2": 0.6874927627030416,
+    "rmse": 100.61411168756494,
+    "mae": 59.52087801535273,
+    "median_ape": 19.025801541165073
   },
   "form": {
-    "r2": 0.6215275640831213,
-    "rmse": 110.72507551043994,
-    "mae": 64.76660394609453,
-    "median_ape": 20.654712247364483
+    "r2": 0.6293374153651604,
+    "rmse": 109.57670383011039,
+    "mae": 63.85740615809259,
+    "median_ape": 20.044842399395797
   }
 }

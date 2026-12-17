@@ -1,4 +1,4 @@
-"""Contrôles des essais par hôte et de la forêt du formulaire."""
+"""Contrôles des essais par hôte et du modèle du formulaire."""
 import json
 
 import joblib
@@ -48,9 +48,12 @@ def test_form_excludes_hidden_fields():
 
 
 @pytest.mark.skipif(not TRAIN_VIEW_PATH.exists() or not FORM_PATH.exists(),
-                    reason="Entraîner les deux forêts avant ce contrôle")
-def test_saved_forests_reproduce_test_predictions():
+                    reason="Entraîner les deux modèles avant ce contrôle")
+def test_saved_models_reproduce_test_predictions():
     meta = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+    scores = meta["form_validation_mae"]
+    assert meta["form_model"] == min(scores, key=scores.get)
+    assert meta["best_model"] == min(meta["results"], key=lambda row: row["mae"])["modèle"]
     data = pd.read_parquet(TRAIN_VIEW_PATH)
     test = split_by_host(data)[-1].sample(150, random_state=42)
     saved = pd.read_csv(PREDICTIONS_PATH).set_index("id").loc[test.id]
@@ -60,3 +63,11 @@ def test_saved_forests_reproduce_test_predictions():
         assert list(model.feature_names_in_) == columns
         predicted = model.predict(test[columns])
         np.testing.assert_allclose(predicted, saved[name], rtol=0, atol=0.0051)
+
+
+def test_extra_models_exclude_shared_hosts():
+    from src.extra_validation import compare_extra
+
+    train = pd.DataFrame({"id": [1], "host_id": [20]})
+    with pytest.raises(ValueError, match="hôte"):
+        compare_extra(train, train.assign(id=2))

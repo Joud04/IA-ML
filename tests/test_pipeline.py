@@ -224,9 +224,9 @@ def test_target_is_not_a_feature():
     assert not any(col.startswith("price_quote") for col in ALL_FEATURES)
 
 
-def test_only_course_models():
+def test_expected_regressors():
     from sklearn.compose import TransformedTargetRegressor
-    from sklearn.ensemble import RandomForestRegressor
+    from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
     from sklearn.linear_model import LinearRegression
 
     from src.train import model_zoo
@@ -235,7 +235,8 @@ def test_only_course_models():
         model = spec["estimator"]
         if isinstance(model, TransformedTargetRegressor):
             model = model.regressor
-        assert isinstance(model.named_steps["model"], (LinearRegression, RandomForestRegressor))
+        allowed = (LinearRegression, RandomForestRegressor, HistGradientBoostingRegressor)
+        assert isinstance(model.named_steps["model"], allowed)
 
 
 def test_comparison_rejects_wrong_listings():

@@ -3,9 +3,9 @@ import json
 
 from src.config import MODELS_DIR, SELECTED_COLUMNS
 from src.features import add_features
-from src.forest_variants import FORM_FEATURES, forest_pipeline
+from src.forest_variants import FORM_FEATURES
 from src.preprocessing import convert_types, load_all_listings, prepare_listings
-from src.train import _log_target, regression_metrics, split_by_host, train_and_evaluate
+from src.train import regression_metrics, select_form, split_by_host, train_and_evaluate
 
 
 def temporal_split(raw):
@@ -33,11 +33,13 @@ def main():
     scores, _, _ = train_and_evaluate(learning, validation)
     name = scores.iloc[0]["modèle"]
     _, _, preds = train_and_evaluate(train, test, names=[name])
-    form = _log_target(forest_pipeline("Formulaire"))
+    form, form_name, form_scores = select_form(learning, validation)
     form.fit(train[FORM_FEATURES], train.price)
     reference = test.city.map(train.groupby("city").price.median())
     report = {
         "model": name,
+        "form_model": form_name,
+        "form_validation_mae": form_scores,
         "validation_mae": dict(zip(scores["modèle"], scores["mae"], strict=True)),
         "train_until": str(train.snapshot_date.max().date()),
         "test_from": str(test.snapshot_date.min().date()),

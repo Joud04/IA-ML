@@ -16,7 +16,9 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.compose import TransformedTargetRegressor
+from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.impute import SimpleImputer
+from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
@@ -43,6 +45,7 @@ from src.features import (  # noqa: E402
     NUMERIC_FEATURES,
     add_features,
     linear_preprocessor,
+    tree_preprocessor,
 )
 from src.forest_variants import FORM_FEATURES, HIDDEN, MORE, forest_pipeline  # noqa: E402
 from src.preprocessing import build_datasets  # noqa: E402
@@ -131,6 +134,32 @@ def _log_target(regressor) -> TransformedTargetRegressor:
     return TransformedTargetRegressor(regressor=regressor, func=np.log1p, inverse_func=np.expm1)
 
 
+def boosting(columns):
+    numeric = [col for col in columns if col not in CATEGORICAL_FEATURES]
+    return Pipeline([
+        ("prep", tree_preprocessor(numeric=numeric)),
+        ("model", HistGradientBoostingRegressor(
+            max_iter=800, learning_rate=0.05, max_leaf_nodes=63, min_samples_leaf=20,
+            l2_regularization=1.0, categorical_features=list(range(len(CATEGORICAL_FEATURES))),
+            random_state=RANDOM_STATE)),
+    ])
+
+
+def select_form(train, validation):
+    """Sélection séparée car les informations disponibles à la saisie sont limitées."""
+    candidates = {
+        "Random Forest": _log_target(forest_pipeline("Formulaire")),
+        "HistGradientBoosting": _log_target(boosting(FORM_FEATURES)),
+    }
+    scores = {}
+    for name, model in candidates.items():
+        model.fit(train[FORM_FEATURES], train.price)
+        pred = model.predict(validation[FORM_FEATURES])
+        scores[name] = mean_absolute_error(validation.price, pred)
+    best = min(scores, key=scores.get)
+    return candidates[best], best, scores
+
+
 def model_zoo() -> dict[str, dict]:
     """Regroupe les modèles et les variables utilisées pour chacun."""
     simple = Pipeline([("impute", SimpleImputer(strategy="median")),
@@ -173,6 +202,12 @@ def model_zoo() -> dict[str, dict]:
             "family": "Random Forest", "target": "log(prix)",
             "features": ALL_FEATURES + MORE if variant == "Calendrier" else ALL_FEATURES,
             "estimator": _log_target(forest_pipeline(variant, leaf, fraction, 1.0)),
+        }
+    for target in ["prix", "log(prix)"]:
+        estimator = boosting(ALL_FEATURES)
+        models[f"HistGradientBoosting — {target}"] = {
+            "family": "Gradient Boosting", "target": target, "features": ALL_FEATURES,
+            "estimator": estimator if target == "prix" else _log_target(estimator),
         }
     return models
 
@@ -235,24 +270,18 @@ def simple_regression_by_city(df_train: pd.DataFrame, df_test: pd.DataFrame) -> 
     return pd.DataFrame(rows)
 
 
-def feature_importance(model, top: int | None = None) -> pd.DataFrame:
-    """Importance des variables (impureté RF / |coef| linéaire)."""
-    pipe = model.regressor_ if isinstance(model, TransformedTargetRegressor) else model
-    est, prep = pipe.named_steps["model"], pipe.named_steps.get("prep")
-    if prep is None:
-        names = list(pipe.feature_names_in_)
-    else:
-        names = list(prep.get_feature_names_out())
-    if hasattr(est, "feature_importances_"):
-        values = est.feature_importances_
-    elif hasattr(est, "coef_"):
-        values = np.abs(est.coef_)
-    else:
-        raise TypeError(f"importance indisponible pour {type(est).__name__}")
+def feature_importance(model, data):
+    """Mesurer la hausse de MAE quand on mélange une colonne à la fois."""
+    sample = data.sample(min(1500, len(data)), random_state=RANDOM_STATE)
+    names = list(model.feature_names_in_)
+    scores = permutation_importance(
+        model, sample[names], sample.price, scoring="neg_mean_absolute_error",
+        n_repeats=3, random_state=RANDOM_STATE)
+    values = scores.importances_mean.clip(min=0)
     imp = pd.DataFrame({"variable": names, "importance": values})
-    imp["importance_pct"] = 100 * imp["importance"] / imp["importance"].sum()
+    imp["importance_pct"] = 100 * values / max(values.sum(), 1e-12)
     imp = imp.sort_values("importance", ascending=False).reset_index(drop=True)
-    return imp.head(top) if top else imp
+    return imp
 
 
 def interval_ratios(preds: pd.DataFrame, model_name: str,
@@ -281,7 +310,8 @@ def numeric_defaults(df: pd.DataFrame) -> dict[str, dict[str, float]]:
     return {city: {k: float(v) for k, v in row.items()} for city, row in med.iterrows()}
 
 
-def save_artifacts(best_name: str, best_model, form_model, results: pd.DataFrame,
+def save_artifacts(best_name: str, best_model, form_model, form_name, form_scores,
+                   results: pd.DataFrame,
                    simple_city: pd.DataFrame, preds: pd.DataFrame, importance: pd.DataFrame,
                    model_view: pd.DataFrame,
                    journal: dict, sizes: dict, final: dict, form: dict,
@@ -294,6 +324,8 @@ def save_artifacts(best_name: str, best_model, form_model, results: pd.DataFrame
     meta = {
         "trained_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "best_model": best_name,
+        "form_model": form_name,
+        "form_validation_mae": form_scores,
         "target_transform": "log1p" if log_target else "none",
         "features": list(best_model.feature_names_in_),
         "form_features": FORM_FEATURES,
@@ -376,13 +408,12 @@ def run(rebuild: bool = False) -> dict:
     _, fitted, cal_preds = train_and_evaluate(dev, calibration, names=[*baselines, best])
     model = fitted[best]
     ratios = interval_ratios(cal_preds, best)
-    # On entraîne aussi une forêt avec les champs du formulaire.
-    form_model = _log_target(forest_pipeline("Formulaire"))
+    form_model, form_name, form_scores = select_form(train, validation)
     form_model.fit(dev[FORM_FEATURES], dev.price)
     cal_preds["form"] = form_model.predict(calibration[FORM_FEATURES])
     form_ratios = interval_ratios(cal_preds, "form")
 
-    # On évalue les deux forêts sur le test sans modifier les réglages.
+    # On évalue les deux modèles sur le test sans modifier les réglages.
     preds = test[["id", "city", "neighbourhood_cleansed", "room_type",
                   "accommodates", TARGET]].copy()
     specs = model_zoo()
@@ -395,7 +426,8 @@ def run(rebuild: bool = False) -> dict:
     log.info("MAE finale %.2f € | formulaire %.2f €", final["mae"], form["mae"])
 
     simple_city = simple_regression_by_city(dev, test)
-    save_artifacts(best, model, form_model, results, simple_city, preds, feature_importance(model),
+    save_artifacts(best, model, form_model, form_name, form_scores, results, simple_city,
+                   preds, feature_importance(model, dev),
                    dev, journal, sizes, final, form, ratios, form_ratios)
     build_webapp_artifacts(history, dev, preds, best)
     return {"results": results, "best": best, "simple_city": simple_city, "test": final}
