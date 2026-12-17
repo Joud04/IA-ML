@@ -18,7 +18,7 @@ Pour l’appartement du cours, avec deux chambres, deux lits, une salle de bain 
 |---|---|
 | **Tableau Trello (répartition des tâches Joud / Walid)** | https://trello.com/b/tgmfYytc/projet-air-bnb |
 | **Support de présentation (15 slides)** | https://github.com/Joud04/IA-ML/blob/main/docs/presentation/Presentation_AirBnB_IA.pptx |
-| **Web App déployée (Streamlit Community Cloud)** | 🔜 *URL à ajouter après le déploiement* — en local : `streamlit run app/streamlit_app.py` |
+| **Web App déployée (Streamlit Community Cloud)** | https://fwq94svtlw4xebwakgba7x.streamlit.app/ — en local : `streamlit run app/streamlit_app.py` |
 | **API de prédiction (FastAPI)** | en local : `uvicorn app.api:app --reload` → documentation interactive http://127.0.0.1:8000/docs |
 | **Notebook exécuté (démarche commentée)** | [`notebooks/01_Projet_AirBnB_IA.ipynb`](notebooks/01_Projet_AirBnB_IA.ipynb) |
 
