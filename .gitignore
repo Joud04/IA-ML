@@ -1,6 +1,9 @@
 # Données (lourdes, régénérables via src/data/collect_insideairbnb.py)
+# « /data/ » est ancré à la racine : un motif « data/ » nu ignorerait aussi src/data/
+/data/
 data/raw/
 data/processed/
+*.csv.gz
 
 # Environnement Python
 .venv/
@@ -12,7 +15,9 @@ __pycache__/
 # Modèles sérialisés (régénérables via src/train.py)
 *.joblib
 
-# Streamlit / IDE / OS
+# Secrets / Streamlit / IDE / OS
+.env
+.env.*
 .streamlit/secrets.toml
 .vscode/
 .idea/
