@@ -55,6 +55,19 @@ log = logging.getLogger("train")
 TARGET = "price"
 PREDICTIONS_PATH = MODELS_DIR / "test_predictions.csv"
 
+# Le modèle retenu est choisi parmi les familles enseignées dans le cours (régressions
+# linéaires, Random Forest). Le Gradient Boosting, hors programme, reste un point de
+# comparaison mesuré sur les mêmes annonces.
+COURSE_FAMILIES: tuple[str, ...] = ("Linéaire", "Random Forest")
+COURSE_FORM_MODELS: tuple[str, ...] = ("Random Forest",)
+BENCHMARK = "HistGradientBoosting — log(prix)"
+
+
+def select_course_model(results: pd.DataFrame) -> str:
+    """Meilleur modèle (MAE de validation) parmi les familles vues en cours."""
+    course = results[results["famille"].isin(COURSE_FAMILIES)]
+    return str(course.sort_values("mae").iloc[0]["modèle"])
+
 # ---------------------------------------------------------------------------
 # Données
 # ---------------------------------------------------------------------------
@@ -156,7 +169,8 @@ def select_form(train, validation):
         model.fit(train[FORM_FEATURES], train.price)
         pred = model.predict(validation[FORM_FEATURES])
         scores[name] = mean_absolute_error(validation.price, pred)
-    best = min(scores, key=scores.get)
+    # Choix parmi les modèles du cours ; le score du boosting reste affiché pour comparaison.
+    best = min(COURSE_FORM_MODELS, key=scores.get)
     return candidates[best], best, scores
 
 
@@ -311,6 +325,7 @@ def numeric_defaults(df: pd.DataFrame) -> dict[str, dict[str, float]]:
 
 
 def save_artifacts(best_name: str, best_model, form_model, form_name, form_scores,
+                   benchmark: dict,
                    results: pd.DataFrame,
                    simple_city: pd.DataFrame, preds: pd.DataFrame, importance: pd.DataFrame,
                    model_view: pd.DataFrame,
@@ -324,6 +339,10 @@ def save_artifacts(best_name: str, best_model, form_model, form_name, form_score
     meta = {
         "trained_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "best_model": best_name,
+        "selection_rule": "meilleure MAE de validation parmi les modèles vus en cours "
+                          "(régressions linéaires, Random Forest)",
+        "benchmark_model": BENCHMARK,
+        "benchmark_test_metrics": benchmark,
         "form_model": form_name,
         "form_validation_mae": form_scores,
         "target_transform": "log1p" if log_target else "none",
@@ -360,7 +379,7 @@ def save_artifacts(best_name: str, best_model, form_model, form_name, form_score
                             encoding="utf-8")
     cols = ["id", "city", "neighbourhood_cleansed", "room_type", "accommodates", TARGET,
             "Régression linéaire simple (accommodates)", "Régression multiple v1 (baseline cours)",
-            "Régression multiple v2 (toutes variables)", best_name, "form"]
+            "Régression multiple v2 (toutes variables)", best_name, BENCHMARK, "form"]
     (preds[list(dict.fromkeys(c for c in cols if c in preds))]
      .round(2).to_csv(PREDICTIONS_PATH, index=False))
 
@@ -399,13 +418,13 @@ def run(rebuild: bool = False) -> dict:
 
     # On choisit le modèle sur la validation. Le test reste de côté.
     results = train_and_evaluate(train, validation)[0]
-    best = results.iloc[0]["modèle"]
-    log.info("Choix sur validation : %s", best)
+    best = select_course_model(results)
+    log.info("Choix sur validation (modèles du cours) : %s", best)
 
     # On peut maintenant inclure les annonces de validation dans l’apprentissage.
     dev = pd.concat([train, validation], ignore_index=True)
     baselines = list(MODEL_COLUMNS)
-    _, fitted, cal_preds = train_and_evaluate(dev, calibration, names=[*baselines, best])
+    _, fitted, cal_preds = train_and_evaluate(dev, calibration, names=[*baselines, best, BENCHMARK])
     model = fitted[best]
     ratios = interval_ratios(cal_preds, best)
     form_model, form_name, form_scores = select_form(train, validation)
@@ -422,11 +441,15 @@ def run(rebuild: bool = False) -> dict:
         preds[name] = estimator.predict(test[cols]).clip(min=0)
     preds["form"] = form_model.predict(test[FORM_FEATURES]).clip(min=0)
     final = evaluate_prices(test, preds[best].to_numpy(), ratios)
+    benchmark = evaluate_prices(test, preds[BENCHMARK].to_numpy(),
+                                interval_ratios(cal_preds, BENCHMARK))
+    log.info("Benchmark hors programme %s : MAE %.2f €", BENCHMARK, benchmark["mae"])
     form = evaluate_prices(test, preds["form"].to_numpy(), form_ratios)
     log.info("MAE finale %.2f € | formulaire %.2f €", final["mae"], form["mae"])
 
     simple_city = simple_regression_by_city(dev, test)
-    save_artifacts(best, model, form_model, form_name, form_scores, results, simple_city,
+    save_artifacts(best, model, form_model, form_name, form_scores, benchmark, results,
+                   simple_city,
                    preds, feature_importance(model, dev),
                    dev, journal, sizes, final, form, ratios, form_ratios)
     build_webapp_artifacts(history, dev, preds, best)

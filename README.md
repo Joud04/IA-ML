@@ -6,9 +6,9 @@
 
 Combien coûte une nuit pour quatre personnes dans le Vieux Lyon ? On part de cet exemple du cours pour estimer les prix affichés sur Airbnb à Bordeaux, Lyon, Paris et au Pays Basque.
 
-On compare les régressions linéaires, le KNN, Random Forest et le Gradient Boosting à partir des annonces d’[Inside Airbnb](https://insideairbnb.com/get-the-data/). On a aussi entraîné un modèle avec les seules informations disponibles dans le formulaire, car un hôte ne connaît pas forcément ses disponibilités sur un an.
+On compare les modèles vus en cours (régressions linéaires simple et multiple, arbre de décision, KNN, Random Forest, réseaux de neurones) à partir des annonces d’[Inside Airbnb](https://insideairbnb.com/get-the-data/). On a aussi entraîné un modèle avec les seules informations disponibles dans le formulaire, car un hôte ne connaît pas forcément ses disponibilités sur un an. **Le modèle retenu est Random Forest**, le meilleur modèle du programme ; le Gradient Boosting, hors programme, sert uniquement de point de comparaison.
 
-Pour l’appartement du cours, avec deux chambres, deux lits, une salle de bain et une note de 4,79 sur 58 avis, le simulateur estime la nuit à **179 €**, avec une fourchette indicative de 126 à 261 €.
+Pour l’appartement du cours, avec deux chambres, deux lits, une salle de bain et une note de 4,79 sur 58 avis, le simulateur estime la nuit à **197 €**, avec une fourchette indicative de 139 à 289 €.
 
 ---
 
@@ -28,23 +28,22 @@ Pour l’appartement du cours, avec deux chambres, deux lits, une salle de bain 
 | Régression simple, capacité seule | 0,264 | 150,15 | 104,48 |
 | Régression multiple, trois variables | 0,268 | 149,77 | 104,19 |
 | Régression multiple, toutes les variables | 0,608 | 109,56 | 72,30 |
-| Random Forest, annonce complète | 0,672 | 100,28 | 58,44 |
-| Random Forest, formulaire simulé | 0,630 | 106,51 | 62,41 |
-| Gradient Boosting, annonce complète | 0,706 | 94,82 | 55,69 |
-| HistGradientBoosting, formulaire dédié | 0,649 | 103,66 | 60,84 |
+| **Random Forest, annonce complète (modèle retenu)** | **0,672** | **100,28** | **58,44** |
+| **Random Forest, formulaire du simulateur** | **0,630** | **106,51** | **62,41** |
+| *Benchmark hors programme : Gradient Boosting, annonce complète* | *0,706* | *94,83* | *55,70* |
 
 ## Comment avons-nous choisi les modèles ?
 
-On sépare les hôtes en quatre groupes. On apprend sur 50 204 annonces et on compare les modèles sur 12 886 autres annonces. On privilégie l’erreur absolue moyenne (MAE) car elle exprime l’écart moyen en euros par nuit.
+On sépare les hôtes en quatre groupes. On apprend sur 50 204 annonces et on compare les modèles sur 12 886 autres annonces. On privilégie l’erreur absolue moyenne (MAE) car elle exprime l’écart moyen en euros par nuit, et on rapporte aussi le R² et le RMSE vus en cours. **Règle de choix : le meilleur modèle du programme du cours sur la validation.**
 
 - Dans les essais sur trois groupes d’hôtes de l’apprentissage, la forêt globale donne 58,18 € contre 58,46 € par ville. Ajouter les prix des logements proches donne 58,96 €.
-- Sur la validation séparée, le KNN donne 65,42 € et Random Forest 57,56 €. Le Gradient Boosting donne 57,20 € sur le prix brut et 54,75 € sur le logarithme du prix augmenté de 1. Chaque nouvel arbre corrige une partie des erreurs des arbres précédents.
-- Sur les mêmes annonces de validation, le meilleur arbre seul donne 66,85 € de MAE. Les réseaux à une et deux couches cachées donnent respectivement 57,60 € et 57,47 €. Le Gradient Boosting reste en tête.
-- Le formulaire utilise 29 variables. Sur la validation, la forêt donne 61,49 € et le Gradient Boosting 60,15 €. La simulation conserve la position précise du logement.
+- Sur la validation séparée, le KNN donne 65,42 € et Random Forest 57,56 €. Hors programme, le Gradient Boosting donne 57,20 € sur le prix brut et 54,75 € sur le logarithme du prix augmenté de 1 : il est gardé comme benchmark.
+- Sur les mêmes annonces de validation, le meilleur arbre seul donne 66,85 € de MAE. Les réseaux à une et deux couches cachées donnent respectivement 57,60 € et 57,47 €, à 0,1 € de la forêt : on garde Random Forest, réglée par validation croisée sur les groupes d’hôtes et plus simple à expliquer.
+- Le formulaire utilise 29 variables. Sur la validation, la forêt donne 61,49 € (60,15 € pour le boosting de comparaison) ; c’est elle qui alimente le simulateur. La simulation conserve la position précise du logement.
 
 On réentraîne les modèles sur 63 090 annonces. Les 8 800 annonces de calibration servent à calculer les fourchettes de prix. Le test reste à part. Il a déjà été consulté pour les versions précédentes.
 
-Pour le contrôle chronologique, on refait la sélection et l'entraînement avec les données antérieures à septembre. Sur 9 638 annonces de septembre, la MAE atteint 59,52 € sur les annonces complètes et 63,86 € pour le formulaire. Ce contrôle recoupe en partie le test principal.
+Pour le contrôle chronologique, on refait la sélection et l'entraînement avec les données antérieures à septembre. Sur 9 638 annonces de septembre, la MAE atteint 61,63 € pour la forêt sur les annonces complètes (59,50 € pour le boosting) et 64,77 € pour le formulaire. Ce contrôle recoupe en partie le test principal.
 
 ---
 
@@ -147,7 +146,7 @@ lancement.
 | Auteur | Partie présentée en soutenance |
 |---|---|
 | **Joud Atallah** | contexte & cas Vieux Lyon, collecte multi-villes / multi-dates, prétraitement, analyse descriptive et temporelle |
-| **Walid Hdilou** | feature engineering & valeurs aberrantes, modélisation (régressions du cours, comparaison des modèles, Gradient Boosting log-prix), limites et démonstration de la Web App |
+| **Walid Hdilou** | feature engineering & valeurs aberrantes, modélisation (régressions du cours, comparaison des modèles, Random Forest retenue), limites et démonstration de la Web App |
 
 Support de soutenance : [`docs/presentation/Presentation_AirBnB_IA.pptx`](docs/presentation/Presentation_AirBnB_IA.pptx).
 

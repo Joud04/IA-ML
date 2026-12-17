@@ -5,11 +5,11 @@ import pandas as pd
 
 from src.config import MODELS_DIR, TRAIN_VIEW_PATH
 from src.predict import load_metadata
-from src.train import PREDICTIONS_PATH, listing_ids, regression_metrics, split_by_host
+from src.train import BENCHMARK, PREDICTIONS_PATH, listing_ids, regression_metrics, split_by_host
 from src.webapp_artifacts import MODEL_COLUMNS
 
 
-def compare(test, predictions, best):
+def compare(test, predictions, best, extra=(BENCHMARK,)):
     ids = listing_ids(predictions)
     expected = listing_ids(test)
     if not ids.is_unique or set(ids) != set(expected):
@@ -18,7 +18,7 @@ def compare(test, predictions, best):
     if (abs(predictions.price.to_numpy() - prices) > 0.0051).any():
         raise ValueError("Les prix ne correspondent pas aux annonces.")
     return {name: regression_metrics(prices, predictions[name])
-            for name in [*MODEL_COLUMNS, best, "form"]}
+            for name in [*MODEL_COLUMNS, best, *extra, "form"] if name in predictions}
 
 
 def main():

@@ -9,7 +9,7 @@ import pytest
 from src.config import FORM_PATH, METRICS_PATH, PIPELINE_PATH, TRAIN_VIEW_PATH
 from src.forest_variants import FORM_FEATURES, HIDDEN, MORE
 from src.local_prices import NearbyMedian
-from src.train import PREDICTIONS_PATH, split_by_host
+from src.train import COURSE_FAMILIES, COURSE_FORM_MODELS, PREDICTIONS_PATH, split_by_host
 from src.tune_forest import folds
 
 
@@ -52,8 +52,9 @@ def test_form_excludes_hidden_fields():
 def test_saved_models_reproduce_test_predictions():
     meta = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
     scores = meta["form_validation_mae"]
-    assert meta["form_model"] == min(scores, key=scores.get)
-    assert meta["best_model"] == min(meta["results"], key=lambda row: row["mae"])["modèle"]
+    assert meta["form_model"] == min(COURSE_FORM_MODELS, key=scores.get)
+    course = [row for row in meta["results"] if row["famille"] in COURSE_FAMILIES]
+    assert meta["best_model"] == min(course, key=lambda row: row["mae"])["modèle"]
     data = pd.read_parquet(TRAIN_VIEW_PATH)
     test = split_by_host(data)[-1].sample(150, random_state=42)
     saved = pd.read_csv(PREDICTIONS_PATH).set_index("id").loc[test.id]
@@ -71,3 +72,13 @@ def test_extra_models_exclude_shared_hosts():
     train = pd.DataFrame({"id": [1], "host_id": [20]})
     with pytest.raises(ValueError, match="hôte"):
         compare_extra(train, train.assign(id=2))
+
+
+def test_selection_keeps_course_models():
+    from src.train import select_course_model
+
+    results = pd.DataFrame({
+        "modèle": ["Boosting", "Forêt", "Linéaire"],
+        "famille": ["Gradient Boosting", "Random Forest", "Linéaire"],
+        "mae": [50.0, 55.0, 70.0]})
+    assert select_course_model(results) == "Forêt"

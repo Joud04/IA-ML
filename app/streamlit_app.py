@@ -801,7 +801,7 @@ def tab_lab(meta: dict, f: dict) -> None:
     sel = sel.sort_values("mae", ascending=False)
     b = pd.Series(meta["test_metrics"])
     for col, (lab, val, sub) in zip(st.columns(4), [
-            ("Modèle retenu", best.split(" — ")[0], "MAE minimale en validation"),
+            ("Modèle retenu", best.split(" — ")[0], "meilleur modèle du cours en validation"),
             ("R² (test)", fr(b.r2, 3), "Hôtes inconnus"),
             ("MAE (test)", eur(b.mae, 1), f"RMSE {eur(b.rmse, 1)}"),
             ("Erreur relative médiane", pct(b.median_ape, 1), "la moitié des logements "
@@ -815,6 +815,11 @@ def tab_lab(meta: dict, f: dict) -> None:
              f"La fourchette couvre {pct(form['coverage_pct'], 1)} des prix du test.")
     st.caption("Le simulateur utilise uniquement les informations disponibles à la saisie. "
                "Le test du formulaire suppose que la position exacte est renseignée.")
+    bench = meta.get("benchmark_test_metrics")
+    if bench:
+        st.caption(f"Benchmark hors programme : {meta['benchmark_model']} — MAE test "
+                   f"{eur(bench['mae'], 1)}, R² {fr(bench['r2'], 3)}. Plus précis, mais non vu "
+                   "en cours : il sert de point de comparaison, pas de modèle retenu.")
     st.markdown("#### Comparaison sur la validation")
     st.caption("Le modèle complet est choisi sur 12 886 annonces distinctes. "
                "Les essais préliminaires utilisent trois groupes d’hôtes en apprentissage.")
@@ -926,7 +931,8 @@ def tab_method(meta: dict) -> None:
                                     "traitement des valeurs manquantes par modèle"),
              ("Feature engineering", "équipements (nombre + 8 indicateurs), distance Haversine "
                                      "au centre"),
-             (meta["best_model"], "sélection par MAE sur la validation"),
+             (meta["best_model"], "meilleur modèle vu en cours, sélection par MAE "
+                                  "sur la validation"),
              ("Simulateur", f"{meta['form_model']} sur 29 variables")]
     cols = st.columns([1, .16] * (len(steps) - 1) + [1])
     for i, (title, body) in enumerate(steps):
