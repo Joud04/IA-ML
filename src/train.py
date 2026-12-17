@@ -1,6 +1,6 @@
-"""Séparation Train/Test & modélisation (chapitre 7 du cours) + sérialisation.
+"""Séparation des hôtes, entraînement et sauvegarde des modèles.
 
-Usage : python src/train.py [--rebuild]
+Usage : python -m src.train [--rebuild]
 """
 from __future__ import annotations
 
@@ -15,11 +15,11 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
-from lightgbm import LGBMRegressor
 from sklearn.compose import TransformedTargetRegressor
-from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
+from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.impute import SimpleImputer
-from sklearn.linear_model import LinearRegression, Ridge
+from sklearn.inspection import permutation_importance
+from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
@@ -28,6 +28,7 @@ from sklearn.preprocessing import StandardScaler
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.config import (  # noqa: E402
     CITIES,
+    FORM_PATH,
     HISTORY_PATH,
     METRICS_PATH,
     MODELS_DIR,
@@ -46,8 +47,9 @@ from src.features import (  # noqa: E402
     linear_preprocessor,
     tree_preprocessor,
 )
+from src.forest_variants import FORM_FEATURES, HIDDEN, MORE, forest_pipeline  # noqa: E402
 from src.preprocessing import build_datasets  # noqa: E402
-from src.webapp_artifacts import WEBAPP_DIR, build_webapp_artifacts  # noqa: E402
+from src.webapp_artifacts import MODEL_COLUMNS, build_webapp_artifacts  # noqa: E402
 
 log = logging.getLogger("train")
 TARGET = "price"
@@ -65,7 +67,7 @@ def prepare_data(rebuild: bool = False) -> tuple[pd.DataFrame, pd.DataFrame, dic
                    if journal_path.exists() else {})
         return pd.read_parquet(HISTORY_PATH), pd.read_parquet(TRAIN_VIEW_PATH), journal
     history, model_view, journal = build_datasets()
-    history = add_features(history)
+
     model_view = add_features(model_view)
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     history.to_parquet(HISTORY_PATH, index=False)
@@ -74,18 +76,48 @@ def prepare_data(rebuild: bool = False) -> tuple[pd.DataFrame, pd.DataFrame, dic
     return history, model_view, journal
 
 
+def listing_ids(df: pd.DataFrame) -> pd.Series:
+    """Compare les identifiants sans arrondir les grands entiers Airbnb."""
+    ids = df["id"].astype("string").str.strip().str.replace(r"\.0+$", "", regex=True)
+    if not ids.str.fullmatch(r"[0-9]+", na=False).all():
+        raise ValueError("Séparation impossible : identifiants manquants ou invalides.")
+    return ids.str.lstrip("0")
+
+
 def split_data(df: pd.DataFrame, test_size: float = TEST_SIZE
                ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Split 80/20 stratifié par ville. La vue modèle ayant des `id` uniques,
-    aucun logement ne peut apparaître à la fois en train et en test."""
-    assert df["id"].is_unique, "la vue modèle doit avoir un id unique (anti-fuite)"
-    train, test = train_test_split(df, test_size=test_size, random_state=RANDOM_STATE,
-                                   stratify=df["city"])
+    """Découpage simple en deux groupes. Le projet utilise split_by_host."""
+    if not listing_ids(df).is_unique:
+        raise ValueError("Chaque annonce doit avoir un identifiant unique et non vide.")
+    if "host_id" in df:
+        if df.host_id.isna().any():
+            raise ValueError("Identifiant hôte manquant.")
+        _, reserved = train_test_split(df.host_id.unique(), test_size=test_size,
+                                       random_state=RANDOM_STATE)
+        mask = df.host_id.isin(reserved)
+        train, test = df[~mask], df[mask]
+    else:
+        train, test = train_test_split(df, test_size=test_size, random_state=RANDOM_STATE,
+                                       stratify=df["city"])
     return train.reset_index(drop=True), test.reset_index(drop=True)
 
 # ---------------------------------------------------------------------------
 # Modèles
 # ---------------------------------------------------------------------------
+
+def split_by_host(df):
+    """Toutes les annonces d’un même hôte restent dans le même groupe."""
+    if not listing_ids(df).is_unique or df["host_id"].isna().any():
+        raise ValueError("Il faut un hôte connu et une ligne par annonce.")
+
+    hosts = df["host_id"].astype("int64")
+    unique = np.sort(hosts.unique())
+    dev, test = train_test_split(unique, test_size=0.15, random_state=RANDOM_STATE)
+    dev, calibration = train_test_split(dev, test_size=10 / 85, random_state=RANDOM_STATE)
+    train, validation = train_test_split(dev, test_size=0.20, random_state=RANDOM_STATE)
+    return tuple(df.loc[hosts.isin(group)].reset_index(drop=True)
+                 for group in (train, validation, calibration, test))
+
 
 def regression_metrics(y_true, y_pred) -> dict[str, float]:
     """R², RMSE, MAE et erreur absolue relative médiane, toujours sur l'échelle € / nuit."""
@@ -102,22 +134,39 @@ def _log_target(regressor) -> TransformedTargetRegressor:
     return TransformedTargetRegressor(regressor=regressor, func=np.log1p, inverse_func=np.expm1)
 
 
+def boosting(columns):
+    numeric = [col for col in columns if col not in CATEGORICAL_FEATURES]
+    return Pipeline([
+        ("prep", tree_preprocessor(numeric=numeric)),
+        ("model", HistGradientBoostingRegressor(
+            max_iter=800, learning_rate=0.05, max_leaf_nodes=63, min_samples_leaf=20,
+            l2_regularization=1.0, categorical_features=list(range(len(CATEGORICAL_FEATURES))),
+            random_state=RANDOM_STATE)),
+    ])
+
+
+def select_form(train, validation):
+    """Sélection séparée car les informations disponibles à la saisie sont limitées."""
+    candidates = {
+        "Random Forest": _log_target(forest_pipeline("Formulaire")),
+        "HistGradientBoosting": _log_target(boosting(FORM_FEATURES)),
+    }
+    scores = {}
+    for name, model in candidates.items():
+        model.fit(train[FORM_FEATURES], train.price)
+        pred = model.predict(validation[FORM_FEATURES])
+        scores[name] = mean_absolute_error(validation.price, pred)
+    best = min(scores, key=scores.get)
+    return candidates[best], best, scores
+
+
 def model_zoo() -> dict[str, dict]:
-    """Catalogue des modèles comparés : estimateur, variables, paramètres de fit."""
-    n_cat = len(CATEGORICAL_FEATURES)
-    cat_idx = list(range(n_cat))
+    """Regroupe les modèles et les variables utilisées pour chacun."""
     simple = Pipeline([("impute", SimpleImputer(strategy="median")),
                        ("model", LinearRegression())])
     baseline = Pipeline([("impute", SimpleImputer(strategy="median")),
                          ("scale", StandardScaler()), ("model", LinearRegression())])
-    lgbm_params = dict(n_estimators=1500, learning_rate=0.03, num_leaves=127,
-                       min_child_samples=20, subsample=0.8, subsample_freq=1,
-                       colsample_bytree=0.7, reg_lambda=1.0, cat_smooth=10,
-                       random_state=RANDOM_STATE, n_jobs=-1, verbose=-1)
-    hgb_params = dict(max_iter=800, learning_rate=0.05, max_leaf_nodes=63,
-                      min_samples_leaf=20, l2_regularization=1.0,
-                      categorical_features=cat_idx, random_state=RANDOM_STATE)
-    return {
+    models = {
         "Régression linéaire simple (accommodates)": {
             "family": "Linéaire", "target": "prix", "features": ["accommodates"],
             "estimator": simple},
@@ -132,42 +181,54 @@ def model_zoo() -> dict[str, dict]:
             "family": "Linéaire", "target": "log(prix)", "features": ALL_FEATURES,
             "estimator": _log_target(Pipeline([("prep", linear_preprocessor()),
                                                ("model", LinearRegression())]))},
-        "Ridge — log(prix)": {
-            "family": "Linéaire régularisé", "target": "log(prix)", "features": ALL_FEATURES,
-            "estimator": _log_target(Pipeline([("prep", linear_preprocessor()),
-                                               ("model", Ridge(alpha=10.0))]))},
-        "Random Forest — log(prix)": {
-            "family": "Ensemble (bagging)", "target": "log(prix)", "features": ALL_FEATURES,
-            "estimator": _log_target(Pipeline([
-                ("prep", tree_preprocessor()),
-                ("model", RandomForestRegressor(n_estimators=150, min_samples_leaf=3,
-                                                max_features=0.5, max_samples=0.7,
-                                                n_jobs=-1, random_state=RANDOM_STATE))]))},
-        "HistGradientBoosting — prix": {
-            "family": "Gradient Boosting", "target": "prix", "features": ALL_FEATURES,
-            "estimator": Pipeline([("prep", tree_preprocessor()),
-                                   ("model", HistGradientBoostingRegressor(**hgb_params))])},
-        "HistGradientBoosting — log(prix)": {
-            "family": "Gradient Boosting", "target": "log(prix)", "features": ALL_FEATURES,
-            "estimator": _log_target(Pipeline([
-                ("prep", tree_preprocessor()),
-                ("model", HistGradientBoostingRegressor(**hgb_params))]))},
-        "LightGBM — prix": {
-            "family": "Gradient Boosting", "target": "prix", "features": ALL_FEATURES,
-            "estimator": Pipeline([("prep", tree_preprocessor()),
-                                   ("model", LGBMRegressor(**lgbm_params))]),
-            "fit_params": {"model__categorical_feature": cat_idx}},
-        "LightGBM — log(prix)": {
-            "family": "Gradient Boosting", "target": "log(prix)", "features": ALL_FEATURES,
-            "estimator": _log_target(Pipeline([("prep", tree_preprocessor()),
-                                               ("model", LGBMRegressor(**lgbm_params))])),
-            "fit_params": {"model__categorical_feature": cat_idx}},
     }
+
+    # On change un réglage à la fois, en gardant les mêmes annonces.
+    for leaf, fraction, log_price in [(3, 0.5, False), (3, 0.5, True),
+                                      (1, 0.5, True), (1, 0.8, True)]:
+        forest = forest_pipeline("Standard", leaf, fraction)
+        target = "log(prix)" if log_price else "prix"
+        name = f"Random Forest — {target}, feuille ≥ {leaf}, {fraction:.0%} des variables"
+        models[name] = {
+            "family": "Random Forest", "target": target, "features": ALL_FEATURES,
+            "estimator": _log_target(forest) if log_price else forest,
+        }
+    # Comparaison finale à 150 arbres. Les trois familles ont été explorées à 60 arbres.
+    for variant, leaf, fraction in [
+        ("Standard", 3, 0.5), ("Calendrier", 2, 0.4), ("Détails", 4, 0.6)
+    ]:
+        name = f"Random Forest — {variant}, tirage 100 %"
+        models[name] = {
+            "family": "Random Forest", "target": "log(prix)",
+            "features": ALL_FEATURES + MORE if variant == "Calendrier" else ALL_FEATURES,
+            "estimator": _log_target(forest_pipeline(variant, leaf, fraction, 1.0)),
+        }
+    for target in ["prix", "log(prix)"]:
+        estimator = boosting(ALL_FEATURES)
+        models[f"HistGradientBoosting — {target}"] = {
+            "family": "Gradient Boosting", "target": target, "features": ALL_FEATURES,
+            "estimator": estimator if target == "prix" else _log_target(estimator),
+        }
+    return models
 
 
 def train_and_evaluate(train: pd.DataFrame, test: pd.DataFrame,
                        names: list[str] | None = None) -> tuple[pd.DataFrame, dict, pd.DataFrame]:
-    """Entraîne chaque modèle du zoo sur le même split ; renvoie métriques, modèles, prédictions."""
+    """Compare les modèles sur les mêmes annonces."""
+    # Le notebook peut aussi fournir directement deux jeux sans passer par split_data.
+    communs = listing_ids(test).isin(listing_ids(train))
+    if communs.any():
+        raise ValueError(
+            f"Annonces déjà vues en apprentissage dans le test ({communs.sum()} lignes)."
+        )
+
+    if "host_id" in train or "host_id" in test:
+        for group in (train, test):
+            if "host_id" not in group or group.host_id.isna().any():
+                raise ValueError("Identifiant hôte manquant.")
+        if test.host_id.astype("int64").isin(train.host_id.astype("int64")).any():
+            raise ValueError("Un hôte est présent dans les deux groupes.")
+
     zoo = model_zoo()
     rows, fitted = [], {}
     preds = test[["id", "city", "neighbourhood_cleansed", "room_type", "accommodates",
@@ -177,7 +238,7 @@ def train_and_evaluate(train: pd.DataFrame, test: pd.DataFrame,
             continue
         t0 = time.perf_counter()
         est = spec["estimator"]
-        est.fit(train[spec["features"]], train[TARGET], **spec.get("fit_params", {}))
+        est.fit(train[spec["features"]], train[TARGET])
         duration = time.perf_counter() - t0
         y_pred = np.clip(est.predict(test[spec["features"]]), 0, None)
         y_fit = np.clip(est.predict(train[spec["features"]]), 0, None)
@@ -209,23 +270,18 @@ def simple_regression_by_city(df_train: pd.DataFrame, df_test: pd.DataFrame) -> 
     return pd.DataFrame(rows)
 
 
-def feature_importance(model, top: int | None = None) -> pd.DataFrame:
-    """Importance des variables (gain LightGBM / impureté RF / |coef| linéaire)."""
-    pipe = model.regressor_ if isinstance(model, TransformedTargetRegressor) else model
-    est, prep = pipe.named_steps["model"], pipe.named_steps.get("prep")
-    names = list(prep.get_feature_names_out()) if prep is not None else list(pipe.feature_names_in_)
-    if isinstance(est, LGBMRegressor):
-        values = est.booster_.feature_importance(importance_type="gain")
-    elif hasattr(est, "feature_importances_"):
-        values = est.feature_importances_
-    elif hasattr(est, "coef_"):
-        values = np.abs(est.coef_)
-    else:
-        raise TypeError(f"importance indisponible pour {type(est).__name__}")
+def feature_importance(model, data):
+    """Mesurer la hausse de MAE quand on mélange une colonne à la fois."""
+    sample = data.sample(min(1500, len(data)), random_state=RANDOM_STATE)
+    names = list(model.feature_names_in_)
+    scores = permutation_importance(
+        model, sample[names], sample.price, scoring="neg_mean_absolute_error",
+        n_repeats=3, random_state=RANDOM_STATE)
+    values = scores.importances_mean.clip(min=0)
     imp = pd.DataFrame({"variable": names, "importance": values})
-    imp["importance_pct"] = 100 * imp["importance"] / imp["importance"].sum()
+    imp["importance_pct"] = 100 * values / max(values.sum(), 1e-12)
     imp = imp.sort_values("importance", ascending=False).reset_index(drop=True)
-    return imp.head(top) if top else imp
+    return imp
 
 
 def interval_ratios(preds: pd.DataFrame, model_name: str,
@@ -254,27 +310,40 @@ def numeric_defaults(df: pd.DataFrame) -> dict[str, dict[str, float]]:
     return {city: {k: float(v) for k, v in row.items()} for city, row in med.iterrows()}
 
 
-def save_artifacts(best_name: str, best_model, results: pd.DataFrame, simple_city: pd.DataFrame,
-                   preds: pd.DataFrame, importance: pd.DataFrame, model_view: pd.DataFrame,
-                   journal: dict) -> None:
-    """Sérialise le pipeline gagnant + métadonnées JSON + prédictions test (échantillon)."""
+def save_artifacts(best_name: str, best_model, form_model, form_name, form_scores,
+                   results: pd.DataFrame,
+                   simple_city: pd.DataFrame, preds: pd.DataFrame, importance: pd.DataFrame,
+                   model_view: pd.DataFrame,
+                   journal: dict, sizes: dict, final: dict, form: dict,
+                   ratios: dict, form_ratios: dict) -> None:
+    """Sérialise le pipeline gagnant + métadonnées JSON + prédictions test complet."""
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     joblib.dump(best_model, PIPELINE_PATH, compress=3)
+    joblib.dump(form_model, FORM_PATH, compress=3)
+    log_target = isinstance(best_model, TransformedTargetRegressor)
     meta = {
         "trained_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "best_model": best_name,
-        "target_transform": "log1p" if "log" in best_name else "none",
-        "features": ALL_FEATURES,
+        "form_model": form_name,
+        "form_validation_mae": form_scores,
+        "target_transform": "log1p" if log_target else "none",
+        "features": list(best_model.feature_names_in_),
+        "form_features": FORM_FEATURES,
         "categorical_features": CATEGORICAL_FEATURES,
-        "numeric_features": NUMERIC_FEATURES,
-        "n_train": int(len(model_view) * (1 - TEST_SIZE)),
-        "n_test": int(round(len(model_view) * TEST_SIZE)),
-        "n_listings": int(len(model_view)),
+        "numeric_features": [c for c in best_model.feature_names_in_
+                             if c not in CATEGORICAL_FEATURES],
+        "split_by_host": sizes,
+        "n_train": len(model_view),
+        "test_metrics": final,
+        "form_metrics": form,
+        "n_test": sizes["test"],
+        "n_listings": sum(sizes.values()),
         "cities": CITIES,
         "results": results.round(4).to_dict(orient="records"),
         "simple_regression_by_city": simple_city.round(4).to_dict(orient="records"),
         "feature_importance": importance.head(30).round(4).to_dict(orient="records"),
-        "interval_ratios": interval_ratios(preds, best_name),
+        "interval_ratios": form_ratios,
+        "full_interval_ratios": ratios,
         "reference_prices": reference_prices(model_view),
         "category_levels": {c: sorted(model_view[c].dropna().unique().tolist())
                             for c in ["city", "room_type", "property_type"]},
@@ -291,27 +360,77 @@ def save_artifacts(best_name: str, best_model, results: pd.DataFrame, simple_cit
                             encoding="utf-8")
     cols = ["id", "city", "neighbourhood_cleansed", "room_type", "accommodates", TARGET,
             "Régression linéaire simple (accommodates)", "Régression multiple v1 (baseline cours)",
-            "Régression multiple v2 (toutes variables)", best_name]
+            "Régression multiple v2 (toutes variables)", best_name, "form"]
     (preds[list(dict.fromkeys(c for c in cols if c in preds))]
-     .sample(n=min(6000, len(preds)), random_state=RANDOM_STATE)
      .round(2).to_csv(PREDICTIONS_PATH, index=False))
 
 
+def form_inputs(test, defaults):
+    """Simuler les champs absents du formulaire avec les médianes de l'apprentissage."""
+    X = test[ALL_FEATURES].copy()
+    for col in HIDDEN:
+        X[col] = test.city.map({city: row[col] for city, row in defaults.items()})
+    X.loc[X.number_of_reviews == 0, "reviews_per_month"] = 0
+    return X
+
+
+def evaluate_prices(test, predicted, ratios):
+    """Mesurer aussi la proportion de prix qui tombent dans la fourchette."""
+    report = regression_metrics(test.price, predicted)
+    bounds = pd.DataFrame(ratios).T.loc[test.city].to_numpy()
+    covered = test.price.between(predicted * bounds[:, 0], predicted * bounds[:, 1])
+    report["coverage_pct"] = round(100 * covered.mean(), 2)
+    report["within_20_euros_pct"] = round(100 * (abs(test.price - predicted) <= 20).mean(), 2)
+    report["by_city"] = {}
+    for city, group in test.groupby("city"):
+        mask = test.city == city
+        report["by_city"][city] = {
+            "n": len(group), "mae": mean_absolute_error(group.price, predicted[mask]),
+            "coverage_pct": round(100 * covered[mask].mean(), 2),
+        }
+    return report
+
+
 def run(rebuild: bool = False) -> dict:
-    """Pipeline complet : données → split → modèles → sélection → sauvegarde."""
-    history, model_view, journal = prepare_data(rebuild=rebuild)
-    log.info("historique %s | vue modèle %s", history.shape, model_view.shape)
-    train, test = split_data(model_view)
-    results, fitted, preds = train_and_evaluate(train, test)
-    simple_city = simple_regression_by_city(train, test)
-    best_name = results.iloc[0]["modèle"]  # critère : MAE (€) la plus faible
-    importance = feature_importance(fitted[best_name])
-    save_artifacts(best_name, fitted[best_name], results, simple_city, preds, importance,
-                   model_view, journal)
-    t0 = time.perf_counter()
-    build_webapp_artifacts(history, model_view, preds, best_name)
-    log.info("artefacts Web App écrits dans %s (%.1fs)", WEBAPP_DIR, time.perf_counter() - t0)
-    return {"results": results, "best": best_name, "simple_city": simple_city}
+    history, df, journal = prepare_data(rebuild=rebuild)
+    train, validation, calibration, test = split_by_host(df)
+    sizes = dict(train=len(train), validation=len(validation),
+                 calibration=len(calibration), test=len(test))
+
+    # On choisit le modèle sur la validation. Le test reste de côté.
+    results = train_and_evaluate(train, validation)[0]
+    best = results.iloc[0]["modèle"]
+    log.info("Choix sur validation : %s", best)
+
+    # On peut maintenant inclure les annonces de validation dans l’apprentissage.
+    dev = pd.concat([train, validation], ignore_index=True)
+    baselines = list(MODEL_COLUMNS)
+    _, fitted, cal_preds = train_and_evaluate(dev, calibration, names=[*baselines, best])
+    model = fitted[best]
+    ratios = interval_ratios(cal_preds, best)
+    form_model, form_name, form_scores = select_form(train, validation)
+    form_model.fit(dev[FORM_FEATURES], dev.price)
+    cal_preds["form"] = form_model.predict(calibration[FORM_FEATURES])
+    form_ratios = interval_ratios(cal_preds, "form")
+
+    # On évalue les deux modèles sur le test sans modifier les réglages.
+    preds = test[["id", "city", "neighbourhood_cleansed", "room_type",
+                  "accommodates", TARGET]].copy()
+    specs = model_zoo()
+    for name, estimator in fitted.items():
+        cols = specs[name]["features"]
+        preds[name] = estimator.predict(test[cols]).clip(min=0)
+    preds["form"] = form_model.predict(test[FORM_FEATURES]).clip(min=0)
+    final = evaluate_prices(test, preds[best].to_numpy(), ratios)
+    form = evaluate_prices(test, preds["form"].to_numpy(), form_ratios)
+    log.info("MAE finale %.2f € | formulaire %.2f €", final["mae"], form["mae"])
+
+    simple_city = simple_regression_by_city(dev, test)
+    save_artifacts(best, model, form_model, form_name, form_scores, results, simple_city,
+                   preds, feature_importance(model, dev),
+                   dev, journal, sizes, final, form, ratios, form_ratios)
+    build_webapp_artifacts(history, dev, preds, best)
+    return {"results": results, "best": best, "simple_city": simple_city, "test": final}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -321,8 +440,10 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     out = run(rebuild=args.rebuild)
     pd.set_option("display.width", 160)
+    print("Comparaison sur la validation")
     print(out["results"][["modèle", "r2", "rmse", "mae", "median_ape", "fit_s"]]
           .round(3).to_string(index=False))
+    print("Test final", out["test"])
     print(f"\nMeilleur modèle : {out['best']} → {PIPELINE_PATH}")
     return 0
 

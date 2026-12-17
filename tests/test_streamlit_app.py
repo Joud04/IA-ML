@@ -11,11 +11,11 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.config import METRICS_PATH, PIPELINE_PATH  # noqa: E402
+from src.config import FORM_PATH, METRICS_PATH  # noqa: E402
 from src.webapp_artifacts import WEBAPP_DIR  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
-    not (PIPELINE_PATH.exists() and METRICS_PATH.exists()
+    not (FORM_PATH.exists() and METRICS_PATH.exists()
          and (WEBAPP_DIR / "annonces_observatoire.parquet").exists()),
     reason="artefacts absents : lancer `python src/train.py --rebuild`")
 

@@ -7,16 +7,16 @@ from functools import lru_cache
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.compose import TransformedTargetRegressor
 
-from src.config import METRICS_PATH, PIPELINE_PATH
+from src.config import FORM_PATH, METRICS_PATH
 from src.features import build_inference_frame
+from src.forest_variants import FORM_FEATURES
 
 
 @lru_cache(maxsize=1)
 def load_model():
-    """Charge le pipeline sérialisé (TransformedTargetRegressor ou Pipeline)."""
-    return joblib.load(PIPELINE_PATH)
+    """Charge le modèle entraîné sur les champs du simulateur."""
+    return joblib.load(FORM_PATH)
 
 
 @lru_cache(maxsize=1)
@@ -49,7 +49,7 @@ def predict_price(record: dict, model=None, meta: dict | None = None) -> dict:
     model = model or load_model()
     meta = meta or load_metadata()
     X = build_inference_frame(complete_record(record, meta))
-    price = float(np.clip(model.predict(X)[0], 0, None))
+    price = float(np.clip(model.predict(X[FORM_FEATURES])[0], 0, None))
     lo, hi = meta["interval_ratios"].get(record.get("city"), meta["interval_ratios"]["global"])
     return {"price": price, "low": price * lo, "high": price * hi}
 
@@ -59,7 +59,8 @@ FEATURE_GROUPS: dict[str, list[str]] = {
     "Localisation (quartier, distance)": ["city", "neighbourhood_cleansed", "latitude",
                                           "longitude", "dist_center_km"],
     "Type de bien": ["room_type", "property_type"],
-    "Capacité & pièces": ["accommodates", "bedrooms", "beds", "bathrooms", "bath_shared"],
+    "Capacité & pièces": ["accommodates", "bedrooms", "beds", "bathrooms", "bath_shared",
+                          "bedrooms_per_guest", "bathrooms_per_guest"],
     "Équipements": ["amenities_count", "has_wifi", "has_kitchen", "has_ac", "has_parking",
                     "has_pool", "has_washer", "has_elevator", "has_workspace"],
     "Réputation & avis": ["review_scores_rating", "review_scores_accuracy",
@@ -68,72 +69,35 @@ FEATURE_GROUPS: dict[str, list[str]] = {
                           "review_scores_value", "number_of_reviews", "number_of_reviews_ltm",
                           "reviews_per_month", "has_reviews"],
     "Hôte & réservation": ["host_is_superhost", "host_listings_count", "instant_bookable"],
-    "Séjour & disponibilités": ["minimum_nights", "availability_30", "availability_90",
-                                "availability_365"],
+    "Durée minimale": ["collection_month", "minimum_nights", "availability_30",
+                                "availability_90", "availability_365"],
 }
-
-
-def _raw_contributions(record: dict, model, meta: dict) -> tuple[pd.Series, bool]:
-    """Contributions SHAP natives (échelle du modèle : log1p(prix) ou €) + biais en dernier."""
-    is_log = isinstance(model, TransformedTargetRegressor)
-    pipe = model.regressor_ if is_log else model
-    prep, est = pipe.named_steps["prep"], pipe.named_steps["model"]
-    if not hasattr(est, "booster_"):
-        raise TypeError("explication locale disponible pour LightGBM uniquement")
-    Xt = prep.transform(build_inference_frame(complete_record(record, meta)))
-    values = est.booster_.predict(np.asarray(Xt, dtype=float), pred_contrib=True)[0]
-    names = list(prep.get_feature_names_out()) + ["__base__"]
-    return pd.Series(values, index=names), is_log
 
 
 def explain_vs_reference(record: dict, reference: dict, model=None,
                          meta: dict | None = None) -> pd.DataFrame:
-    """Cascade du prix d'un logement de référence de la ville vers le logement saisi.
-
-    Différence des contributions SHAP (saisie − référence), agrégée par groupe métier.
-    Les étapes sont appliquées dans l'ordre des groupes : pour un modèle en log(prix),
-    chaque étape multiplie le prix courant par exp(Δ) ; la dernière tombe exactement
-    sur le prix prédit.
-    """
+    """Remplacer les caractéristiques par groupe. Les écarts dépendent de l'ordre."""
     model = model or load_model()
     meta = meta or load_metadata()
-    c_rec, is_log = _raw_contributions(record, model, meta)
-    c_ref, _ = _raw_contributions(reference, model, meta)
-    diff = (c_rec - c_ref).drop("__base__")
-    start_raw = float(c_ref.sum())
-    rows, current = [], start_raw
-    to_price = np.expm1 if is_log else (lambda v: v)
-    for group, cols in FEATURE_GROUPS.items():
-        delta = float(diff.reindex(cols).fillna(0).sum())
-        before, after = float(to_price(current)), float(to_price(current + delta))
-        rows.append({"groupe": group, "delta_brut": delta, "prix_avant": before,
-                     "prix_apres": after, "delta_eur": after - before,
-                     "effet_pct": (np.expm1(delta) * 100) if is_log else np.nan})
-        current += delta
-    out = pd.DataFrame(rows)
-    out.attrs["prix_reference"] = float(to_price(start_raw))
-    out.attrs["prix_final"] = float(to_price(current))
+    start = build_inference_frame(complete_record(reference, meta))
+    target = build_inference_frame(complete_record(record, meta))
+    steps = [start.copy()]
+    for columns in FEATURE_GROUPS.values():
+        start[columns] = target[columns]
+        steps.append(start.copy())
+    scenarios = pd.concat(steps, ignore_index=True)[FORM_FEATURES]
+    prices = model.predict(scenarios).clip(min=0)
+    out = pd.DataFrame({"groupe": list(FEATURE_GROUPS), "prix_avant": prices[:-1],
+                        "prix_apres": prices[1:], "delta_eur": np.diff(prices)})
+    out.attrs.update(prix_reference=prices[0], prix_final=prices[-1])
     return out
 
 
 def explain(record: dict, model=None, top: int = 8) -> pd.DataFrame:
-    """Contributions locales (valeurs SHAP natives LightGBM) en effet multiplicatif.
-
-    Pour un modèle entraîné sur log(prix), une contribution c ⇒ prix × exp(c).
-    """
-    model = model or load_model()
-    is_log = isinstance(model, TransformedTargetRegressor)
-    pipe = model.regressor_ if is_log else model
-    prep, est = pipe.named_steps["prep"], pipe.named_steps["model"]
-    X = build_inference_frame(complete_record(record))
-    Xt = prep.transform(X)
-    names = list(prep.get_feature_names_out())
-    if hasattr(est, "booster_"):
-        contrib = est.booster_.predict(np.asarray(Xt, dtype=float), pred_contrib=True)[0][:-1]
-    else:  # repli : pas d'explication locale native
-        return pd.DataFrame(columns=["variable", "valeur", "contribution", "effet_pct"])
-    df = pd.DataFrame({"variable": names, "valeur": X.iloc[0][names].values,
-                       "contribution": contrib})
-    df["effet_pct"] = (np.expm1(df["contribution"]) * 100) if is_log else df["contribution"]
-    df = df.reindex(df["contribution"].abs().sort_values(ascending=False).index)
-    return df.head(top).reset_index(drop=True)
+    """Écart par groupe par rapport au logement de référence de la ville."""
+    ref = {"city": record["city"], "room_type": "Entire home/apt",
+           "property_type": "Entire rental unit",
+           "neighbourhood_cleansed": load_metadata()["neighbourhoods"][record["city"]][0]}
+    out = explain_vs_reference(record, ref, model).rename(columns={"groupe": "variable"})
+    out["effet_pct"] = 100 * out.delta_eur / out.prix_avant.clip(lower=1)
+    return out.sort_values("delta_eur", key=abs, ascending=False).head(top)

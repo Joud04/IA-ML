@@ -126,11 +126,14 @@ COMPARABLE_COLUMNS = [
 def comparables_table(model_view: pd.DataFrame) -> pd.DataFrame:
     """Vue modèle allégée : base de recherche des logements similaires."""
     out = model_view[COMPARABLE_COLUMNS].copy()
+    # Affichage des comparables uniquement. Le modèle garde ses valeurs manquantes.
+    for col in ["bedrooms", "bathrooms"]:
+        out[col] = out[col].fillna(out.groupby("city")[col].transform("median"))
     for c in ["price", "review_scores_rating", "latitude", "longitude", "dist_center_km",
               "bathrooms", "bedrooms", "beds"]:
         out[c] = out[c].astype("float32")
     for c in ["accommodates", "number_of_reviews", "amenities_count"]:
-        out[c] = out[c].astype("int32")
+        out[c] = out[c].astype("Int32")
     for c in ["host_is_superhost", "has_pool", "has_ac", "has_parking"]:
         out[c] = out[c].astype("int8")
     return _cat(out, ["city", "neighbourhood_cleansed", "room_type", "property_type"])
@@ -186,9 +189,9 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     meta = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
     preds = pd.read_csv(MODELS_DIR / "test_predictions.csv")
-    log.warning("Prédictions de test : échantillon sauvegardé (%d lignes) ; "
-                "`python src/train.py` exporte le jeu de test complet.", len(preds))
-    build_webapp_artifacts(pd.read_parquet(HISTORY_PATH), pd.read_parquet(TRAIN_VIEW_PATH),
+    from src.train import split_by_host
+    train, validation, _, _ = split_by_host(pd.read_parquet(TRAIN_VIEW_PATH))
+    build_webapp_artifacts(pd.read_parquet(HISTORY_PATH), pd.concat([train, validation]),
                            preds, meta["best_model"])
     return 0
 

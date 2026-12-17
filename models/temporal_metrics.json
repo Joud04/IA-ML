@@ -1,0 +1,45 @@
+{
+  "model": "HistGradientBoosting — log(prix)",
+  "form_model": "HistGradientBoosting",
+  "form_validation_mae": {
+    "Random Forest": 60.81053794119009,
+    "HistGradientBoosting": 59.178481048917604
+  },
+  "validation_mae": {
+    "HistGradientBoosting — log(prix)": 52.33499489638939,
+    "HistGradientBoosting — prix": 53.95558905849671,
+    "Random Forest — Calendrier, tirage 100 %": 55.89833348367085,
+    "Random Forest — Standard, tirage 100 %": 55.90519617910542,
+    "Random Forest — log(prix), feuille ≥ 1, 50% des variables": 56.07174221798364,
+    "Random Forest — Détails, tirage 100 %": 56.146666431439066,
+    "Random Forest — log(prix), feuille ≥ 3, 50% des variables": 56.18756044461184,
+    "Random Forest — log(prix), feuille ≥ 1, 80% des variables": 56.32965031971953,
+    "Random Forest — prix, feuille ≥ 3, 50% des variables": 58.12319332646954,
+    "Régression multiple v2 — log(prix)": 62.097142748146396,
+    "Régression multiple v2 (toutes variables)": 70.35750694158189,
+    "Régression multiple v1 (baseline cours)": 100.86469767928357,
+    "Régression linéaire simple (accommodates)": 101.04087840962536
+  },
+  "train_until": "2026-06-23",
+  "test_from": "2026-09-16",
+  "n_train": 65008,
+  "n_test": 9638,
+  "city_median": {
+    "r2": -0.032135104099520584,
+    "rmse": 182.85091251093087,
+    "mae": 117.73283253787093,
+    "median_ape": 41.86683765874747
+  },
+  "test": {
+    "r2": 0.6874927627030416,
+    "rmse": 100.61411168756494,
+    "mae": 59.52087801535273,
+    "median_ape": 19.025801541165073
+  },
+  "form": {
+    "r2": 0.6293374153651604,
+    "rmse": 109.57670383011039,
+    "mae": 63.85740615809259,
+    "median_ape": 20.044842399395797
+  }
+}
