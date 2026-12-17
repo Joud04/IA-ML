@@ -1,0 +1,10 @@
+# Dépendances d'exécution de la Web App (Streamlit Community Cloud lit ce fichier en priorité).
+# scikit-learn est figé : le modèle sérialisé doit être relu avec la version d'entraînement.
+pandas>=3.1,<4
+numpy>=2.5,<3
+pyarrow>=26
+scipy>=1.13,<2
+scikit-learn==1.10.0
+joblib>=1.5.3,<2
+plotly>=7.2,<8
+streamlit>=1.68,<2

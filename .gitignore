@@ -12,8 +12,9 @@ __pycache__/
 .ipynb_checkpoints/
 .pytest_cache/
 
-# Modèles sérialisés (régénérables via src/train.py)
+# Modèles sérialisés (régénérables via src/train.py) et archive de Release
 *.joblib
+dist/
 
 # Secrets / Streamlit / IDE / OS
 .env

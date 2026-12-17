@@ -225,8 +225,27 @@ def load_pipeline():
     return joblib.load(FORM_PATH)
 
 
+def _secrets() -> dict:
+    """Secrets Streamlit éventuels (absents en local : dictionnaire vide)."""
+    try:
+        return dict(st.secrets)
+    except Exception:  # aucun fichier secrets.toml
+        return {}
+
+
 def ensure_artifacts() -> bool:
-    """Vérifie les artefacts ; repli : les reconstruit depuis data/processed si possible."""
+    """Vérifie les artefacts ; sinon les télécharge (Release) ou les reconstruit en local."""
+    from src.config import HISTORY_PATH
+    from src.runtime_assets import ensure_runtime, missing_files
+    # Déploiement cloud : pas de données brutes ni traitées, on récupère l'archive Release.
+    if not FORM_PATH.exists() or (missing_files() and not HISTORY_PATH.exists()):
+        try:
+            with st.spinner("Premier démarrage : téléchargement du modèle et des tables "
+                            "(≈ 70 Mo)…"):
+                ensure_runtime(_secrets())
+            st.cache_data.clear()
+        except Exception as exc:  # réseau, URL ou archive invalide
+            st.error(f"Téléchargement des artefacts impossible : {exc}")
     if not (FORM_PATH.exists() and METRICS_PATH.exists()):
         st.error("Modèle absent. Lancez la collecte puis l'entraînement :")
         st.code("python src/data/collect_insideairbnb.py\npython src/train.py --rebuild")
@@ -974,6 +993,7 @@ def tab_method(meta: dict) -> None:
         ("Notebook exécuté", "notebooks/01_Projet_AirBnB_IA.ipynb",
          "jupyter nbconvert --to notebook --execute --inplace …"),
         ("Web App", "app/streamlit_app.py", "streamlit run app/streamlit_app.py"),
+        ("API de prédiction", "app/api.py", "uvicorn app.api:app --reload"),
         ("Présentation", "docs/presentation/Presentation_AirBnB_IA.pptx",
          "ouvrir avec PowerPoint"),
         ("Tests", "tests/", "pytest -q"),

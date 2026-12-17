@@ -12,6 +12,18 @@ Pour l’appartement du cours, avec deux chambres, deux lits, une salle de bain 
 
 ---
 
+## 📦 Livrables & liens
+
+| Livrable | Lien |
+|---|---|
+| **Tableau Trello (répartition des tâches Joud / Walid)** | 🔜 *lien à ajouter : le tableau n'est pas encore créé* |
+| **Support de présentation (15 slides)** | https://github.com/Joud04/IA-ML/blob/main/docs/presentation/Presentation_AirBnB_IA.pptx |
+| **Web App déployée (Streamlit Community Cloud)** | 🔜 *URL à ajouter après le déploiement* — en local : `streamlit run app/streamlit_app.py` |
+| **API de prédiction (FastAPI)** | en local : `uvicorn app.api:app --reload` → documentation interactive http://127.0.0.1:8000/docs |
+| **Notebook exécuté (démarche commentée)** | [`notebooks/01_Projet_AirBnB_IA.ipynb`](notebooks/01_Projet_AirBnB_IA.ipynb) |
+
+---
+
 ## Résultats clés
 
 | Données | |
@@ -64,16 +76,20 @@ Pour le contrôle chronologique, on refait la sélection et l'entraînement avec
 │   ├── evaluate_future.py         contrôle sur le dernier trimestre
 │   ├── predict.py                 prix conseillé, fourchette, comparaison avec un logement type
 │   ├── webapp_artifacts.py        tables Parquet légères pour la Web App
+│   ├── runtime_assets.py          archive des artefacts d'exécution (GitHub Release)
 │   └── viz.py                     style graphique (palette validée daltonisme)
 ├── notebooks/01_Projet_AirBnB_IA.ipynb   notebook complet exécuté (chapitres 1 → 7)
-├── app/streamlit_app.py           Web App « Argus IA AirBnB » (5 onglets)
+├── app/
+│   ├── streamlit_app.py           Web App « Argus IA AirBnB » (5 onglets)
+│   ├── api.py                     API FastAPI : GET /health, POST /predict
+│   └── requirements.txt           dépendances allégées pour le déploiement cloud
 ├── .streamlit/config.toml         thème de l'application
 ├── models/                        model_metrics.json, test_predictions.csv (+ .joblib ignoré)
 ├── docs/
 │   ├── inventaire_donnees.csv     inventaire de la collecte
 │   ├── figures/                   graphiques du notebook + captures de l'app
-│   └── presentation/              Presentation_AirBnB_IA.pptx (soutenance, 16 slides)
-├── tests/                         test_pipeline.py, test_streamlit_app.py (pytest)
+│   └── presentation/              Presentation_AirBnB_IA.pptx (soutenance, 15 slides)
+├── tests/                         pipeline, forêts, Web App, API, artefacts (pytest)
 ├── pyproject.toml                 configuration ruff (lint) et pytest
 ├── data/                          raw/ et processed/ — ignorés par Git, régénérables
 └── requirements.txt
@@ -99,10 +115,46 @@ pip install -r requirements.txt
 | 2 bis. Tables de l'app seules (sans réentraîner) | `python -m src.webapp_artifacts` |
 | 3. Notebook (ré-exécution) | `jupyter nbconvert --to notebook --execute --inplace notebooks/01_Projet_AirBnB_IA.ipynb` |
 | 4. Web App | `streamlit run app/streamlit_app.py` → http://localhost:8501 |
+| 5. API de prédiction | `uvicorn app.api:app --reload` → http://127.0.0.1:8000/docs |
+| Artefacts sans réentraîner | `python -m src.runtime_assets --download` (modèle + tables depuis la Release) |
 | Tests & lint | `pytest -q` · `ruff check src app tests` |
 
-> Les étapes 2 à 4 lisent les fichiers produits par l'étape 1 et 2 (`data/`, `models/*.joblib`),
-> volontairement non versionnés : lancez la collecte puis l'entraînement après un clone.
+> Les étapes 2 à 5 lisent les fichiers produits par les étapes 1 et 2 (`data/`, `models/*.joblib`),
+> volontairement non versionnés : après un clone, lancez la collecte puis l'entraînement, ou
+> récupérez directement le modèle et les tables avec `python -m src.runtime_assets --download`.
+
+### API de prédiction
+
+```bash
+uvicorn app.api:app --reload
+curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
+     -d '{"city": "lyon", "neighbourhood": "5e Arrondissement", "accommodates": 4,
+          "bedrooms": 2, "beds": 2, "bathrooms": 1, "amenities": ["wifi", "kitchen", "washer"],
+          "rating": 4.79, "number_of_reviews": 58}'
+```
+
+`GET /health` renvoie le statut et les métriques de test du modèle retenu (R², MAE, RMSE, erreur
+relative médiane) ; `POST /predict` valide la saisie (ville, quartier connu, capacité 1–16,
+équipements…) et renvoie le prix conseillé, la fourchette indicative 80 % et l'écart à la médiane
+du quartier.
+
+### Déploiement sur Streamlit Community Cloud
+
+Le dépôt ne contient ni données brutes ni modèle (`.joblib`, ≈ 64 Mo). Au premier démarrage,
+l'application télécharge une archive (`argus_runtime.zip`, ≈ 68 Mo : modèle du simulateur + six
+tables Parquet) publiée en GitHub Release :
+
+```bash
+python -m src.runtime_assets --bundle dist/argus_runtime.zip
+gh release create runtime-v1 dist/argus_runtime.zip --repo Joud04/IA-ML \
+   --title "Artefacts d'exécution v1" \
+   --notes "Modèle Random Forest du simulateur et tables Parquet de la Web App"
+```
+
+Puis sur https://share.streamlit.io : dépôt `Joud04/IA-ML`, branche `main`, fichier principal
+`app/streamlit_app.py`, Python 3.12 (les dépendances allégées de `app/requirements.txt` sont
+utilisées). Une autre source d'artefacts peut être indiquée via le secret ou la variable
+d'environnement `ARGUS_RUNTIME_URL`.
 
 ---
 
