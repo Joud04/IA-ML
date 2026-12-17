@@ -1,0 +1,711 @@
+{
+  "n": 50204,
+  "trees": 60,
+  "mean": {
+    "Calendrier 2/0.4/1.0": {
+      "mae": 58.0091,
+      "form": null
+    },
+    "Calendrier 3/0.5/0.7": {
+      "mae": 58.0222,
+      "form": null
+    },
+    "Standard 3/0.5/1.0": {
+      "mae": 58.0712,
+      "form": 64.2084
+    },
+    "Calendrier 1/0.5/1.0": {
+      "mae": 58.0864,
+      "form": null
+    },
+    "Détails 4/0.6/1.0": {
+      "mae": 58.0952,
+      "form": 64.4334
+    },
+    "Détails 3/0.5/0.7": {
+      "mae": 58.1114,
+      "form": 64.5986
+    },
+    "Standard 2/0.4/1.0": {
+      "mae": 58.1207,
+      "form": 64.2454
+    },
+    "Détails 2/0.4/1.0": {
+      "mae": 58.1444,
+      "form": 64.4081
+    },
+    "Référence": {
+      "mae": 58.1821,
+      "form": 64.4796
+    },
+    "Par ville": {
+      "mae": 58.46,
+      "form": 64.4324
+    },
+    "Sans proximité, 30 %": {
+      "mae": 58.4982,
+      "form": 64.6966
+    },
+    "Proximité par ville": {
+      "mae": 58.6781,
+      "form": 64.6932
+    },
+    "Moins de variables": {
+      "mae": 58.8499,
+      "form": 64.6389
+    },
+    "Échantillon entier": {
+      "mae": 58.8503,
+      "form": 64.8903
+    },
+    "Proximité": {
+      "mae": 58.9584,
+      "form": 64.805
+    },
+    "Feuilles de 1": {
+      "mae": 58.9635,
+      "form": 64.8334
+    },
+    "Feuilles de 5": {
+      "mae": 59.021,
+      "form": 64.9815
+    },
+    "Plus de variables": {
+      "mae": 59.21,
+      "form": 65.252
+    },
+    "Formulaire 3/0.5/0.7": {
+      "mae": 61.8952,
+      "form": 61.8952
+    }
+  },
+  "folds": [
+    {
+      "name": "Calendrier 1/0.5/1.0",
+      "mae": 58.1546,
+      "form": null,
+      "bordeaux": 36.403,
+      "lyon": 35.7657,
+      "paris": 65.5577,
+      "pays-basque": 53.3414,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Calendrier 2/0.4/1.0",
+      "mae": 58.0522,
+      "form": null,
+      "bordeaux": 36.1197,
+      "lyon": 35.6211,
+      "paris": 65.4455,
+      "pays-basque": 53.4787,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Calendrier 3/0.5/0.7",
+      "mae": 58.1046,
+      "form": null,
+      "bordeaux": 36.3362,
+      "lyon": 35.7538,
+      "paris": 65.4328,
+      "pays-basque": 53.6663,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Détails 2/0.4/1.0",
+      "mae": 58.2341,
+      "form": 64.4949,
+      "bordeaux": 36.3363,
+      "lyon": 35.5337,
+      "paris": 65.6396,
+      "pays-basque": 53.7247,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Détails 3/0.5/0.7",
+      "mae": 58.2432,
+      "form": 64.6591,
+      "bordeaux": 36.4336,
+      "lyon": 35.91,
+      "paris": 65.5893,
+      "pays-basque": 53.7403,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Détails 4/0.6/1.0",
+      "mae": 58.1329,
+      "form": 64.5411,
+      "bordeaux": 36.2582,
+      "lyon": 35.9889,
+      "paris": 65.4306,
+      "pays-basque": 53.8248,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Feuilles de 1",
+      "mae": 59.0205,
+      "form": 65.2982,
+      "bordeaux": 36.7645,
+      "lyon": 36.2776,
+      "paris": 65.9816,
+      "pays-basque": 57.1275,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Feuilles de 5",
+      "mae": 59.2061,
+      "form": 65.1913,
+      "bordeaux": 36.8566,
+      "lyon": 36.4882,
+      "paris": 66.2529,
+      "pays-basque": 56.9464,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Formulaire 3/0.5/0.7",
+      "mae": 61.7076,
+      "form": 61.7076,
+      "bordeaux": 36.6052,
+      "lyon": 37.3351,
+      "paris": 70.3982,
+      "pays-basque": 54.5409,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Moins de variables",
+      "mae": 59.1984,
+      "form": 65.166,
+      "bordeaux": 36.8158,
+      "lyon": 36.8478,
+      "paris": 66.3091,
+      "pays-basque": 56.4272,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Par ville",
+      "mae": 58.2852,
+      "form": 64.2383,
+      "bordeaux": 36.9613,
+      "lyon": 36.4375,
+      "paris": 65.482,
+      "pays-basque": 53.8168,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Plus de variables",
+      "mae": 59.4262,
+      "form": 65.6802,
+      "bordeaux": 37.1312,
+      "lyon": 36.9814,
+      "paris": 66.4839,
+      "pays-basque": 56.901,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Proximité",
+      "mae": 59.1753,
+      "form": 65.1729,
+      "bordeaux": 36.7435,
+      "lyon": 36.891,
+      "paris": 66.1298,
+      "pays-basque": 57.2063,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Proximité par ville",
+      "mae": 58.6669,
+      "form": 64.8608,
+      "bordeaux": 36.3953,
+      "lyon": 37.3803,
+      "paris": 65.967,
+      "pays-basque": 54.2033,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Référence",
+      "mae": 58.1016,
+      "form": 64.2981,
+      "bordeaux": 36.3591,
+      "lyon": 35.7484,
+      "paris": 65.4408,
+      "pays-basque": 53.5851,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Sans proximité, 30 %",
+      "mae": 58.6496,
+      "form": 64.9566,
+      "bordeaux": 36.809,
+      "lyon": 35.8957,
+      "paris": 65.9451,
+      "pays-basque": 54.6802,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Standard 2/0.4/1.0",
+      "mae": 58.1037,
+      "form": 64.3063,
+      "bordeaux": 36.1098,
+      "lyon": 35.6004,
+      "paris": 65.4289,
+      "pays-basque": 53.975,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Standard 3/0.5/1.0",
+      "mae": 58.0181,
+      "form": 64.2667,
+      "bordeaux": 36.3074,
+      "lyon": 35.7367,
+      "paris": 65.3282,
+      "pays-basque": 53.5786,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Échantillon entier",
+      "mae": 58.8552,
+      "form": 65.1035,
+      "bordeaux": 36.7025,
+      "lyon": 36.1812,
+      "paris": 65.9356,
+      "pays-basque": 56.2202,
+      "fold": 1,
+      "n": 16735
+    },
+    {
+      "name": "Calendrier 1/0.5/1.0",
+      "mae": 58.0451,
+      "form": null,
+      "bordeaux": 36.7435,
+      "lyon": 38.984,
+      "paris": 65.7318,
+      "pays-basque": 50.1616,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Calendrier 2/0.4/1.0",
+      "mae": 58.0071,
+      "form": null,
+      "bordeaux": 36.4533,
+      "lyon": 38.7052,
+      "paris": 65.7638,
+      "pays-basque": 50.1401,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Calendrier 3/0.5/0.7",
+      "mae": 58.0691,
+      "form": null,
+      "bordeaux": 36.7108,
+      "lyon": 38.7206,
+      "paris": 65.8143,
+      "pays-basque": 50.1091,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Détails 2/0.4/1.0",
+      "mae": 58.0976,
+      "form": 64.5124,
+      "bordeaux": 36.7705,
+      "lyon": 38.6171,
+      "paris": 65.7921,
+      "pays-basque": 50.4287,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Détails 3/0.5/0.7",
+      "mae": 58.1944,
+      "form": 64.9149,
+      "bordeaux": 36.8112,
+      "lyon": 38.795,
+      "paris": 65.9917,
+      "pays-basque": 50.0318,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Détails 4/0.6/1.0",
+      "mae": 58.0651,
+      "form": 64.6009,
+      "bordeaux": 36.6318,
+      "lyon": 38.5823,
+      "paris": 65.7614,
+      "pays-basque": 50.4837,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Feuilles de 1",
+      "mae": 59.1512,
+      "form": 64.9739,
+      "bordeaux": 38.4887,
+      "lyon": 38.1597,
+      "paris": 67.0055,
+      "pays-basque": 50.9403,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Feuilles de 5",
+      "mae": 59.0666,
+      "form": 65.1307,
+      "bordeaux": 37.9708,
+      "lyon": 38.1693,
+      "paris": 67.0245,
+      "pays-basque": 50.6871,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Formulaire 3/0.5/0.7",
+      "mae": 62.3616,
+      "form": 62.3616,
+      "bordeaux": 37.1956,
+      "lyon": 40.058,
+      "paris": 71.7881,
+      "pays-basque": 51.2527,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Moins de variables",
+      "mae": 58.8254,
+      "form": 64.475,
+      "bordeaux": 37.8311,
+      "lyon": 38.7266,
+      "paris": 66.6217,
+      "pays-basque": 50.7037,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Par ville",
+      "mae": 58.6656,
+      "form": 64.7815,
+      "bordeaux": 36.95,
+      "lyon": 39.4689,
+      "paris": 66.3559,
+      "pays-basque": 51.2083,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Plus de variables",
+      "mae": 59.2859,
+      "form": 65.5029,
+      "bordeaux": 38.6968,
+      "lyon": 38.4708,
+      "paris": 67.1162,
+      "pays-basque": 51.0291,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Proximité",
+      "mae": 59.0261,
+      "form": 65.0189,
+      "bordeaux": 38.1625,
+      "lyon": 38.5719,
+      "paris": 66.8672,
+      "pays-basque": 50.7648,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Proximité par ville",
+      "mae": 58.792,
+      "form": 64.8534,
+      "bordeaux": 37.4858,
+      "lyon": 39.7745,
+      "paris": 66.4421,
+      "pays-basque": 51.0666,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Référence",
+      "mae": 58.1554,
+      "form": 64.8368,
+      "bordeaux": 36.7784,
+      "lyon": 38.7793,
+      "paris": 65.9482,
+      "pays-basque": 49.996,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Sans proximité, 30 %",
+      "mae": 58.4161,
+      "form": 64.7729,
+      "bordeaux": 36.8984,
+      "lyon": 39.1671,
+      "paris": 66.2606,
+      "pays-basque": 50.0616,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Standard 2/0.4/1.0",
+      "mae": 58.17,
+      "form": 64.4797,
+      "bordeaux": 36.9699,
+      "lyon": 38.6517,
+      "paris": 65.8794,
+      "pays-basque": 50.3359,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Standard 3/0.5/1.0",
+      "mae": 58.0857,
+      "form": 64.4495,
+      "bordeaux": 36.5369,
+      "lyon": 38.713,
+      "paris": 65.8294,
+      "pays-basque": 50.317,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Échantillon entier",
+      "mae": 59.0199,
+      "form": 65.0393,
+      "bordeaux": 38.3097,
+      "lyon": 38.2306,
+      "paris": 66.8118,
+      "pays-basque": 51.0442,
+      "fold": 2,
+      "n": 16735
+    },
+    {
+      "name": "Calendrier 1/0.5/1.0",
+      "mae": 58.0594,
+      "form": null,
+      "bordeaux": 36.5585,
+      "lyon": 33.0556,
+      "paris": 63.9531,
+      "pays-basque": 59.5957,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Calendrier 2/0.4/1.0",
+      "mae": 57.968,
+      "form": null,
+      "bordeaux": 36.8096,
+      "lyon": 33.0336,
+      "paris": 63.7722,
+      "pays-basque": 59.6223,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Calendrier 3/0.5/0.7",
+      "mae": 57.8928,
+      "form": null,
+      "bordeaux": 36.3912,
+      "lyon": 32.8405,
+      "paris": 63.6636,
+      "pays-basque": 60.0787,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Détails 2/0.4/1.0",
+      "mae": 58.1016,
+      "form": 64.2169,
+      "bordeaux": 36.47,
+      "lyon": 32.9949,
+      "paris": 63.8929,
+      "pays-basque": 60.3254,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Détails 3/0.5/0.7",
+      "mae": 57.8965,
+      "form": 64.2219,
+      "bordeaux": 36.2882,
+      "lyon": 32.8996,
+      "paris": 63.7191,
+      "pays-basque": 59.8854,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Détails 4/0.6/1.0",
+      "mae": 58.0876,
+      "form": 64.1582,
+      "bordeaux": 36.7287,
+      "lyon": 32.6931,
+      "paris": 63.9142,
+      "pays-basque": 60.0356,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Feuilles de 1",
+      "mae": 58.7187,
+      "form": 64.2282,
+      "bordeaux": 38.2005,
+      "lyon": 33.9171,
+      "paris": 64.4397,
+      "pays-basque": 60.1657,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Feuilles de 5",
+      "mae": 58.7902,
+      "form": 64.6224,
+      "bordeaux": 38.1134,
+      "lyon": 34.0097,
+      "paris": 64.4364,
+      "pays-basque": 60.7467,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Formulaire 3/0.5/0.7",
+      "mae": 61.6164,
+      "form": 61.6164,
+      "bordeaux": 37.0675,
+      "lyon": 34.9981,
+      "paris": 68.8323,
+      "pays-basque": 59.9253,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Moins de variables",
+      "mae": 58.526,
+      "form": 64.2756,
+      "bordeaux": 37.427,
+      "lyon": 33.3517,
+      "paris": 64.2304,
+      "pays-basque": 60.7556,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Par ville",
+      "mae": 58.4293,
+      "form": 64.2775,
+      "bordeaux": 37.0598,
+      "lyon": 33.2788,
+      "paris": 64.1113,
+      "pays-basque": 60.9998,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Plus de variables",
+      "mae": 58.9178,
+      "form": 64.5728,
+      "bordeaux": 38.2717,
+      "lyon": 34.2001,
+      "paris": 64.5873,
+      "pays-basque": 60.6968,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Proximité",
+      "mae": 58.6738,
+      "form": 64.2231,
+      "bordeaux": 38.2346,
+      "lyon": 33.8948,
+      "paris": 64.3045,
+      "pays-basque": 60.4991,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Proximité par ville",
+      "mae": 58.5753,
+      "form": 64.3654,
+      "bordeaux": 36.8457,
+      "lyon": 33.7865,
+      "paris": 64.2881,
+      "pays-basque": 61.1249,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Référence",
+      "mae": 58.2892,
+      "form": 64.3038,
+      "bordeaux": 36.7949,
+      "lyon": 33.3886,
+      "paris": 64.1192,
+      "pays-basque": 60.0911,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Sans proximité, 30 %",
+      "mae": 58.4288,
+      "form": 64.3602,
+      "bordeaux": 37.0355,
+      "lyon": 33.7271,
+      "paris": 64.1499,
+      "pays-basque": 60.5964,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Standard 2/0.4/1.0",
+      "mae": 58.0885,
+      "form": 63.9501,
+      "bordeaux": 36.6354,
+      "lyon": 33.3037,
+      "paris": 63.8297,
+      "pays-basque": 60.2481,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Standard 3/0.5/1.0",
+      "mae": 58.1098,
+      "form": 63.9089,
+      "bordeaux": 36.5332,
+      "lyon": 33.0303,
+      "paris": 64.0068,
+      "pays-basque": 59.7339,
+      "fold": 3,
+      "n": 16734
+    },
+    {
+      "name": "Échantillon entier",
+      "mae": 58.6758,
+      "form": 64.5281,
+      "bordeaux": 37.6892,
+      "lyon": 33.6858,
+      "paris": 64.4022,
+      "pays-basque": 60.6028,
+      "fold": 3,
+      "n": 16734
+    }
+  ]
+}

@@ -223,7 +223,7 @@ def filter_outliers(df: pd.DataFrame, price_min: float = PRICE_MIN,
     mask = (
         df["price"].between(price_min, price_max)
         & df["accommodates"].between(1, 16)
-        & (df["minimum_nights"] <= 365)
+        & (df["minimum_nights"].isna() | (df["minimum_nights"] <= 365))
         & (df["bedrooms"].fillna(0) <= 10)
         & (df["bathrooms"].fillna(0) <= 8)
     )
@@ -248,22 +248,34 @@ def build_datasets(raw_dir: Path = RAW_DIR) -> tuple[pd.DataFrame, pd.DataFrame,
     sert à l'entraînement IA sans fuite.
     """
     journal: dict = {}
-    raw = load_all_listings(raw_dir)
-    journal["raw_shape"] = raw.shape
+    raw = load_all_listings(raw_dir, SELECTED_COLUMNS)
+    journal["loaded_shape"] = raw.shape
     df = select_columns(raw)
     journal["selected_shape"] = df.shape
     df, n_dup = drop_exact_duplicates(df)
     journal["exact_duplicates_removed"] = n_dup
     df = convert_types(df)
     journal["price_missing_pct"] = round(100 * df["price"].isna().mean(), 2)
+    # Les médianes de l’observatoire ne servent jamais au modèle.
     history = impute_missing(df)
     journal["history_shape"] = history.shape
 
-    model_view = latest_snapshot_per_id(history)
+    return history, prepare_listings(df, journal), journal
+
+
+def prepare_listings(df, journal):
+    """Sélectionner la dernière observation avec prix dans la période fournie."""
+    model_view = latest_snapshot_per_id(df)
+    model_view["has_reviews"] = (model_view["number_of_reviews"].fillna(0) > 0).astype(int)
+    model_view["reviews_per_month"] = model_view["reviews_per_month"].fillna(0)
+    for col in ["host_is_superhost", "instant_bookable"]:
+        model_view[col] = model_view[col].fillna(0).astype(int)
+    for col in ["room_type", "property_type", "neighbourhood_cleansed"]:
+        model_view[col] = model_view[col].fillna("Non renseigné")
     journal["unique_listings"] = len(model_view)
     model_view = model_view[model_view["price"].notna()]
     journal["with_price"] = len(model_view)
     model_view = filter_outliers(model_view)
     model_view = clip_minimum_nights(model_view)
     journal["model_view_shape"] = model_view.shape
-    return history, model_view, journal
+    return model_view

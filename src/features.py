@@ -36,6 +36,7 @@ NUMERIC_FEATURES: list[str] = [
     "review_scores_rating", "review_scores_accuracy", "review_scores_cleanliness",
     "review_scores_checkin", "review_scores_communication", "review_scores_location",
     "review_scores_value", "host_is_superhost", "host_listings_count", "instant_bookable",
+    "collection_month", "bedrooms_per_guest", "bathrooms_per_guest",
     "latitude", "longitude", "dist_center_km", "amenities_count", *AMENITY_FLAGS,
 ]
 ALL_FEATURES: list[str] = CATEGORICAL_FEATURES + NUMERIC_FEATURES
@@ -85,6 +86,12 @@ def amenity_features(amenities: pd.Series) -> pd.DataFrame:
     return out
 
 
+def add_ratios(df):
+    for col in ["bedrooms", "bathrooms"]:
+        df[col + "_per_guest"] = df[col] / df["accommodates"].clip(lower=1)
+    return df
+
+
 def add_features(df: pd.DataFrame) -> pd.DataFrame:
     """Ajoute toutes les variables recodées (équipements, distance au centre)."""
     out = df.copy()
@@ -92,7 +99,9 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
         out = out.drop(columns=[c for c in ["amenities_count", *AMENITY_FLAGS] if c in out])
         out = pd.concat([out, amenity_features(out["amenities"])], axis=1)
     out["dist_center_km"] = distance_to_center(out)
-    return out
+    if "snapshot_date" in out:
+        out["collection_month"] = out["snapshot_date"].dt.month
+    return add_ratios(out)
 
 
 def build_inference_frame(records: list[dict] | dict) -> pd.DataFrame:
@@ -112,7 +121,7 @@ def build_inference_frame(records: list[dict] | dict) -> pd.DataFrame:
             df[col] = np.nan
     df[CATEGORICAL_FEATURES] = df[CATEGORICAL_FEATURES].astype(object)
     df[NUMERIC_FEATURES] = df[NUMERIC_FEATURES].astype(float)
-    return df[ALL_FEATURES]
+    return add_ratios(df)[ALL_FEATURES]
 
 # ---------------------------------------------------------------------------
 # Préprocesseurs (ColumnTransformer)

@@ -14,8 +14,9 @@ FIGURES_DIR: Path = DOCS_DIR / "figures"
 MANIFEST_PATH: Path = RAW_DIR / "manifest.json"
 INVENTORY_PATH: Path = DOCS_DIR / "inventaire_donnees.csv"
 HISTORY_PATH: Path = PROCESSED_DIR / "listings_history.parquet"
-TRAIN_VIEW_PATH: Path = PROCESSED_DIR / "listings_model.parquet"
+TRAIN_VIEW_PATH: Path = PROCESSED_DIR / "listings_model_v2.parquet"
 PIPELINE_PATH: Path = MODELS_DIR / "airbnb_price_pipeline.joblib"
+FORM_PATH: Path = MODELS_DIR / "airbnb_form.joblib"
 METRICS_PATH: Path = MODELS_DIR / "model_metrics.json"
 
 RANDOM_STATE: int = 42
@@ -43,7 +44,7 @@ PRICE_MAX: float = 1000.0
 
 # Colonnes conservées après la sélection (chapitre 3a)
 SELECTED_COLUMNS: list[str] = [
-    "id", "city", "snapshot_date", "property_type", "room_type", "accommodates",
+    "id", "host_id", "city", "snapshot_date", "property_type", "room_type", "accommodates",
     "bathrooms_text", "bathrooms", "bedrooms", "beds", "amenities",
     "neighbourhood_cleansed", "latitude", "longitude", "minimum_nights",
     "maximum_nights", "has_availability", "availability_30", "availability_60",

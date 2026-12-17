@@ -19,7 +19,7 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.config import CITIES, METRICS_PATH, PIPELINE_PATH, VIEUX_LYON_EXAMPLE  # noqa: E402
+from src.config import CITIES, FORM_PATH, METRICS_PATH, VIEUX_LYON_EXAMPLE  # noqa: E402
 from src.webapp_artifacts import QUARTER_LABELS, WEBAPP_DIR  # noqa: E402
 
 # ---------------------------------------------------------------------------
@@ -53,6 +53,11 @@ FEATURE_LABELS = {
     "review_scores_location": "Note emplacement", "review_scores_value": "Note qualité-prix",
     "host_is_superhost": "Superhost", "host_listings_count": "Annonces de l'hôte",
     "instant_bookable": "Réservation instantanée", "latitude": "Latitude",
+    "maximum_nights": "Durée maximale du séjour", "availability_60": "Disponibilité à 60 jours",
+    "host_total_listings_count": "Total des annonces de l’hôte",
+    "days_31_90": "Disponibilité des jours 31 à 90", "days_91_365": "Disponibilité après 90 jours",
+    "recent_share": "Part d’avis récents", "beds_per_guest": "Lits par voyageur",
+    "reviews_age": "Ancienneté estimée des avis",
     "longitude": "Longitude", "dist_center_km": "Distance au centre",
     "amenities_count": "Nombre d'équipements", **AMENITIES_UI,
 }
@@ -60,7 +65,7 @@ MODELS_SHOWN = {
     "pred_simple": "Régression simple",
     "pred_multiple_v1": "Régression multiple v1 (cours)",
     "pred_multiple_v2": "Régression multiple v2 (complète)",
-    "pred_retenu": "LightGBM log-prix (retenu)",
+    "pred_retenu": "Modèle retenu",
 }
 MODEL_NAME_TO_COL = {
     "Régression linéaire simple (accommodates)": "pred_simple",
@@ -217,12 +222,12 @@ def load_meta() -> dict:
 @st.cache_resource(show_spinner="Chargement du modèle…")
 def load_pipeline():
     import joblib
-    return joblib.load(PIPELINE_PATH)
+    return joblib.load(FORM_PATH)
 
 
 def ensure_artifacts() -> bool:
     """Vérifie les artefacts ; repli : les reconstruit depuis data/processed si possible."""
-    if not (PIPELINE_PATH.exists() and METRICS_PATH.exists()):
+    if not (FORM_PATH.exists() and METRICS_PATH.exists()):
         st.error("Modèle absent. Lancez la collecte puis l'entraînement :")
         st.code("python src/data/collect_insideairbnb.py\npython src/train.py --rebuild")
         return False
@@ -386,10 +391,10 @@ def confidence(record: dict) -> tuple[str, str, int]:
              & (c.neighbourhood_cleansed == record["neighbourhood_cleansed"])).sum())
     unusual = record["accommodates"] > 10 or record["bedrooms"] > 5
     if n >= 200 and not unusual:
-        return "high", "Confiance élevée", n
+        return "high", "Nombreux comparables", n
     if n >= 40:
-        return "mid", "Confiance moyenne", n
-    return "low", "Confiance limitée", n
+        return "mid", "Quelques comparables", n
+    return "low", "Peu de comparables", n
 
 
 def city_reference(city: str) -> dict:
@@ -495,7 +500,7 @@ def waterfall(record: dict, model, meta: dict, pred_price: float) -> None:
     try:
         wf = explain_vs_reference(record, ref, model=model, meta=meta)
     except TypeError:
-        st.info("Décomposition disponible uniquement avec le modèle LightGBM.")
+        st.info("Décomposition disponible pour les modèles compatibles.")
         return
     ref_label = (f"Logement type<br>{CITIES[record['city']]}")
     labels = [g.replace(" (quartier, distance)", "").replace(" & ", " &<br>") for g in wf.groupe]
@@ -520,10 +525,12 @@ def waterfall(record: dict, model, meta: dict, pred_price: float) -> None:
         f"<div class='insight'>Point de départ : le logement le plus courant à "
         f"{CITIES[record['city']]} ({ROOM_LABELS.get(ref['room_type'], ref['room_type']).lower()}"
         f", {ref['neighbourhood_cleansed']}, caractéristiques médianes) est estimé à "
-        f"<b>{eur(wf.attrs['prix_reference'])}</b>. Facteur le plus déterminant ici : "
+        f"<b>{eur(wf.attrs['prix_reference'])}</b>. Plus grand écart observé : "
         f"<b>{top.groupe.lower()}</b> ({'+' if top.delta_eur >= 0 else '−'}"
-        f"{eur(abs(top.delta_eur))}). Décomposition issue des contributions SHAP de LightGBM, "
-        "appliquées en effet multiplicatif sur le prix.</div>", unsafe_allow_html=True)
+        f"{eur(abs(top.delta_eur))}). On remplace les caractéristiques "
+        "du logement type groupe par groupe. "
+        "Les écarts dépendent de cet ordre et ne prouvent pas un lien de cause à effet.</div>",
+        unsafe_allow_html=True)
 
 
 def tab_simulator(meta: dict) -> None:
@@ -549,7 +556,7 @@ def tab_simulator(meta: dict) -> None:
   <div class="lab">Prix conseillé par nuit · {CITIES[record['city']]},
   {record['neighbourhood_cleansed']}</div>
   <div class="big">{eur(pred['price'], 1)}</div>
-  <div class="range">Fourchette de confiance 80 % :
+  <div class="range">Fourchette indicative (objectif 80 %)
   <b>{eur(pred['low'])} – {eur(pred['high'])}</b></div>
   <span class="badge {level}">{label} · {fr(n_conf)} annonces de ce type dans le quartier</span>
 </div>""", unsafe_allow_html=True)
@@ -792,22 +799,30 @@ def tab_lab(meta: dict, f: dict) -> None:
     sel["Modèle"] = sel["modèle"].map(
         lambda m: MODELS_SHOWN[MODEL_NAME_TO_COL.get(m, "pred_retenu")])
     sel = sel.sort_values("mae", ascending=False)
-    b = res[res["modèle"] == best].iloc[0]
+    b = pd.Series(meta["test_metrics"])
     for col, (lab, val, sub) in zip(st.columns(4), [
-            ("Modèle retenu", "LightGBM", "cible log(prix) · sélection par MAE"),
-            ("R² (test)", fr(b.r2, 3), f"R² apprentissage {fr(b.r2_train, 2)}"),
+            ("Modèle retenu", best.split(" — ")[0], "MAE minimale en validation"),
+            ("R² (test)", fr(b.r2, 3), "Hôtes inconnus"),
             ("MAE (test)", eur(b.mae, 1), f"RMSE {eur(b.rmse, 1)}"),
             ("Erreur relative médiane", pct(b.median_ape, 1), "la moitié des logements "
                                                                "fait mieux")]):
         col.markdown(kpi(lab, val, sub), unsafe_allow_html=True)
-    st.caption(f"{fr(meta['n_listings'])} logements uniques · apprentissage "
-               f"{fr(meta['n_train'])} / test {fr(meta['n_test'])} · split 80/20 stratifié par "
-               "ville, une seule ligne par logement (aucune fuite entre snapshots).")
+    st.caption(f"{fr(meta['n_train'])} logements pour le modèle final, "
+               f"{fr(meta['split_by_host']['calibration'])} pour la fourchette, "
+               f"{fr(meta['n_test'])} pour le test. Les hôtes sont distincts.")
+    form = meta["form_metrics"]
+    st.write(f"Avec la forêt dédiée au formulaire, la MAE atteint {eur(form['mae'], 1)}. "
+             f"La fourchette couvre {pct(form['coverage_pct'], 1)} des prix du test.")
+    st.caption("Le simulateur utilise uniquement les informations disponibles à la saisie. "
+               "Le test du formulaire suppose que la position exacte est renseignée.")
+    st.markdown("#### Comparaison sur la validation")
+    st.caption("Le modèle complet est choisi sur 12 886 annonces distinctes. "
+               "Les essais préliminaires utilisent trois groupes d’hôtes en apprentissage.")
 
     colors = [CORAL if m == best else "#B8B8B8" for m in sel["modèle"]]
     for col, (var, title, dec, suffix) in zip(st.columns(2), [
-            ("r2", "R² sur le test (plus haut = mieux)", 3, ""),
-            ("mae", "MAE sur le test (plus bas = mieux)", 1, " €")]):
+            ("r2", "R² sur la validation (plus haut = mieux)", 3, ""),
+            ("mae", "MAE sur la validation (plus bas = mieux)", 1, " €")]):
         fig = go.Figure(go.Bar(x=sel[var], y=sel["Modèle"], orientation="h",
                                marker_color=colors, cliponaxis=False,
                                text=[fr(v, dec) + suffix for v in sel[var]],
@@ -822,7 +837,7 @@ def tab_lab(meta: dict, f: dict) -> None:
         "RMSE": [eur(v, 1) for v in t.rmse], "MAE": [eur(v, 1) for v in t.mae],
         "Erreur relative médiane": [pct(v, 1) for v in t.median_ape]}),
         hide_index=True, width="stretch")
-    with st.expander("Voir les 10 modèles comparés (Ridge, Random Forest, HistGradientBoosting…)"):
+    with st.expander("Voir tous les modèles en validation"):
         st.dataframe(res[["modèle", "famille", "cible", "r2_train", "r2", "rmse", "mae",
                           "median_ape", "fit_s"]].round(3), hide_index=True, width="stretch")
 
@@ -875,14 +890,14 @@ def tab_lab(meta: dict, f: dict) -> None:
                    f"passe de {eur(band.mae.iloc[0])} à {eur(band.mae.iloc[-1])} : l'erreur est "
                    "à peu près proportionnelle au prix, d'où une fourchette multiplicative.")
 
-    st.markdown("#### Variables les plus déterminantes du modèle LightGBM")
+    st.markdown("#### Variables les plus déterminantes du modèle retenu")
     imp = pd.DataFrame(meta["feature_importance"]).head(15).iloc[::-1]
     fig = go.Figure(go.Bar(
         x=imp.importance_pct, y=imp.variable.map(lambda v: FEATURE_LABELS.get(v, v)),
         orientation="h", marker_color=TEAL, cliponaxis=False,
         text=[pct(v, 1) for v in imp.importance_pct], textposition="outside"))
     fig.update_xaxes(range=[0, imp.importance_pct.max() * 1.2], ticksuffix=" %",
-                     title="part du gain total des arbres")
+                     title="importance relative")
     fig.update_layout(showlegend=False, margin=dict(l=10, r=10, t=10, b=10))
     show(fig, 470)
 
@@ -896,13 +911,13 @@ def tab_method(meta: dict) -> None:
     steps = [("Collecte multi-villes / dates", "16 fichiers listings.csv.gz, 4 villes × "
                                                "4 trimestres, archives incluses"),
              ("Dédoublonnage anti-leakage", "1 ligne par logement (snapshot le plus récent), "
-                                            "split 80/20 par ville"),
+                                            "groupes distincts par hôte"),
              ("Nettoyage & typage", "prix sans troncature, SdB extraites du texte, t/f → 1/0, "
-                                    "imputation groupée"),
+                                    "traitement des valeurs manquantes par modèle"),
              ("Feature engineering", "équipements (nombre + 8 indicateurs), distance Haversine "
                                      "au centre"),
-             ("LightGBM log(prix)", "10 modèles comparés sur le même split, sélection par MAE"),
-             ("Streamlit", "tables Parquet légères, onglets à exécution paresseuse")]
+             (meta["best_model"], "sélection par MAE sur la validation"),
+             ("Simulateur", "forêt dédiée aux 29 variables disponibles à la saisie")]
     cols = st.columns([1, .16] * (len(steps) - 1) + [1])
     for i, (title, body) in enumerate(steps):
         cols[2 * i].markdown(f"<div class='step'><div class='num'>{i + 1}</div><br><b>{title}"
@@ -920,34 +935,15 @@ def tab_method(meta: dict) -> None:
             ("Jeu de test (jamais vu à l'entraînement)", meta["n_test"])]):
         col.markdown(kpi(lab, fr(val)), unsafe_allow_html=True)
 
-    res = pd.DataFrame(meta["results"]).set_index("modèle")
-    mae_raw = res.loc["LightGBM — prix", "mae"] if "LightGBM — prix" in res.index else np.nan
-    mae_log = res.loc[meta["best_model"], "mae"]
     st.markdown("#### Choix techniques")
     cards = [
-        ("Pourquoi log(prix) ?",
-         "Les prix sont très asymétriques (15 à 1 000 €). Apprendre log(1 + prix) stabilise la "
-         "variance et fait raisonner le modèle en écarts relatifs : la MAE passe de "
-         f"<b>{eur(mae_raw, 1)}</b> (LightGBM sur le prix brut) à <b>{eur(mae_log, 1)}</b>, et "
-         "la fourchette de confiance devient naturellement multiplicative."),
-        ("85 vs 90 colonnes",
-         "Les exports 2026 ajoutent 5 colonnes <code>price_quote_*</code> (copies du prix). Le "
-         "schéma de chaque fichier est vérifié, puis seules 36 colonnes présentes partout sont "
-         "gardées ; les colonnes dérivées du prix sont exclues (fuite de cible)."),
-        ("Prévention du data leakage",
-         "Un même logement apparaît jusqu'à 4 fois (1 par trimestre). Le modèle est entraîné sur "
-         "une ligne par <code>id</code> : aucun logement n'est à la fois en apprentissage et en "
-         "test. Imputation et standardisation sont ajustées dans le pipeline, sur le train."),
-        ("Valeurs aberrantes",
-         "Bornes métier : prix entre 15 et 1 000 €, capacité ≤ 16, nuits minimum plafonnées "
-         "à 30 (−2,8 % de logements). La règle de Tukey aurait coupé la queue haute "
-         "légitime du marché parisien."),
-        ("Fourchette & explicabilité",
-         "Fourchette 80 % = quantiles 10–90 % du ratio réel / prédit sur le test, par ville. "
-         "La décomposition du simulateur repose sur les contributions SHAP natives de LightGBM."),
-        ("Performance de l'application",
-         "Six tables Parquet pré-agrégées (≈ 5 Mo) au lieu de l'historique complet "
-         "(≈ 370 Mo en mémoire), cache Streamlit, et seul l'onglet ouvert est calculé."),
+        ("Objectif", "Estimer le prix affiché à la nuit, en euros."),
+        ("Variables", "Exclusion du prix et de ses copies dans les champs price_quote."),
+        ("Séparation", "Un hôte et ses annonces restent dans un seul groupe."),
+        ("Périmètre", "Prix de 15 à 1 000 €, capacité de 1 à 16 voyageurs."),
+        ("Fourchette", "Quantiles 10 % et 90 % du rapport prix observé sur prix prédit "
+         "par ville, estimés sur un groupe de calibration indépendant."),
+        ("Test final", "Une forêt sur les annonces complètes et une sur les champs du formulaire."),
     ]
     for row in (cards[:3], cards[3:]):
         for col, (title, body) in zip(st.columns(3), row):

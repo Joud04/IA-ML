@@ -10,7 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.config import METRICS_PATH, PIPELINE_PATH, VIEUX_LYON_EXAMPLE  # noqa: E402
+from src.config import FORM_PATH, METRICS_PATH, VIEUX_LYON_EXAMPLE  # noqa: E402
 from src.features import (  # noqa: E402
     ALL_FEATURES,
     add_features,
@@ -28,7 +28,7 @@ from src.preprocessing import (  # noqa: E402
     parse_bathrooms_text,
     to_binary,
 )
-from src.train import regression_metrics, split_data  # noqa: E402
+from src.train import regression_metrics, split_by_host, split_data, train_and_evaluate  # noqa: E402
 
 # ---------------------------------------------------------------- prix & typage
 
@@ -173,8 +173,105 @@ def test_split_has_no_id_leakage():
 
 
 def test_split_rejects_duplicate_ids():
-    with pytest.raises(AssertionError):
+    with pytest.raises(ValueError, match="identifiant unique"):
         split_data(pd.DataFrame({"id": [1, 1, 2, 3, 4], "city": ["lyon"] * 5}))
+
+
+def test_four_groups_keep_hosts_separate():
+    df = pd.DataFrame({"id": range(400), "host_id": np.repeat(range(100), 4)})
+    groups = split_by_host(df)
+    assert [g.host_id.nunique() for g in groups] == [60, 15, 10, 15]
+    assert sorted(pd.concat(groups).id) == list(df.id)
+    seen = set()
+    for group in groups:
+        assert seen.isdisjoint(group.host_id)
+        seen.update(group.host_id)
+
+
+def test_same_host_with_different_listings_is_rejected():
+    train = pd.DataFrame({"id": [1], "host_id": [12]})
+    test = pd.DataFrame({"id": [2], "host_id": [12]})
+    with pytest.raises(ValueError, match="hôte"):
+        train_and_evaluate(train, test)
+
+
+def test_future_prices_never_enter_training():
+    from src.evaluate_future import temporal_split
+
+    # Chaque annonce est proposée à 100 € en juin et 120 € en septembre.
+    raw = pd.concat([_raw_frame().iloc[:2]] * 100, ignore_index=True)
+    raw["id"] = np.repeat(range(100), 2)
+    raw["host_id"] = raw.id // 2
+    train, test = temporal_split(convert_types(raw))
+    assert train.snapshot_date.max() < test.snapshot_date.min()
+    assert train.price.eq(100).all() and test.price.eq(120).all()
+    assert set(train.host_id).isdisjoint(test.host_id)
+    assert set(train.id).isdisjoint(test.id)
+
+
+def test_missing_values_are_preserved_before_splitting():
+    from src.preprocessing import prepare_listings
+
+    raw = convert_types(_raw_frame())
+    raw.loc[raw.id == 1, "bedrooms"] = np.nan
+    result = prepare_listings(raw, {})
+    assert pd.isna(result.set_index("id").loc[1, "bedrooms"])
+
+
+def test_target_is_not_a_feature():
+    from src.features import ALL_FEATURES
+    assert {"price", "host_id", "id"}.isdisjoint(ALL_FEATURES)
+    assert not any(col.startswith("price_quote") for col in ALL_FEATURES)
+
+
+def test_only_course_models():
+    from sklearn.compose import TransformedTargetRegressor
+    from sklearn.ensemble import RandomForestRegressor
+    from sklearn.linear_model import LinearRegression
+
+    from src.train import model_zoo
+
+    for spec in model_zoo().values():
+        model = spec["estimator"]
+        if isinstance(model, TransformedTargetRegressor):
+            model = model.regressor
+        assert isinstance(model.named_steps["model"], (LinearRegression, RandomForestRegressor))
+
+
+def test_comparison_rejects_wrong_listings():
+    from src.compare_models import compare
+
+    test = pd.DataFrame({"id": [1, 2], "price": [50, 80]})
+    with pytest.raises(ValueError, match="annonces"):
+        compare(test, test.assign(id=[1, 1]), "modele")
+    with pytest.raises(ValueError, match="prix"):
+        compare(test, test.assign(price=[80, 50]), "modele")
+
+
+@pytest.mark.parametrize("ids", [[1, 2, 3], [3, 4, 5], ["3", "4", "5"], [3.0, 4.0, 5.0]])
+def test_evaluation_rejects_shared_listings(ids):
+    train = pd.DataFrame({"id": [1, 2, 3]})
+    with pytest.raises(ValueError, match="déjà vues en apprentissage"):
+        train_and_evaluate(train, pd.DataFrame({"id": ids}))
+
+
+def test_evaluation_rejects_missing_id():
+    with pytest.raises(ValueError, match="identifiants manquants"):
+        train_and_evaluate(pd.DataFrame({"id": [1, 2]}), pd.DataFrame({"id": [3, None]}))
+
+
+def test_reported_mae_uses_only_test_prices():
+    # En apprentissage, le prix vaut exactement 50 € par personne.
+    df = pd.DataFrame({
+        "id": [1, 2, 3, 4, 5], "city": "lyon", "neighbourhood_cleansed": "Centre",
+        "room_type": "Entire home/apt", "accommodates": [1, 2, 3, 2, 3],
+        "price": [50, 100, 150, 110, 180],
+    })
+    nom = "Régression linéaire simple (accommodates)"
+    scores, _, predictions = train_and_evaluate(df.iloc[:3], df.iloc[3:], names=[nom])
+    assert predictions["id"].tolist() == [4, 5]
+    assert predictions[nom].tolist() == pytest.approx([100, 150])
+    assert scores.iloc[0]["mae"] == pytest.approx(20)  # (10 + 30) / 2
 
 
 def test_regression_metrics_perfect():
@@ -183,8 +280,31 @@ def test_regression_metrics_perfect():
 
 # ---------------------------------------------------------------- modèle entraîné
 
-needs_model = pytest.mark.skipif(not (PIPELINE_PATH.exists() and METRICS_PATH.exists()),
+needs_model = pytest.mark.skipif(not (FORM_PATH.exists() and METRICS_PATH.exists()),
                                  reason="modèle non entraîné (python src/train.py)")
+
+
+@needs_model
+def test_saved_predictions_match_reserved_hosts():
+    from src.config import TRAIN_VIEW_PATH
+    from src.predict import load_metadata
+    from src.train import PREDICTIONS_PATH
+
+    meta = load_metadata()
+    data = pd.read_parquet(TRAIN_VIEW_PATH)
+    train, validation, calibration, test = split_by_host(data)
+    for other in (train, validation, calibration):
+        assert not test.host_id.isin(other.host_id).any()
+        assert not test.id.isin(other.id).any()
+
+    saved = pd.read_csv(PREDICTIONS_PATH).set_index("id")
+    assert saved.index.is_unique
+    assert set(saved.index) == set(test.id)
+    actual = test.set_index("id").price.loc[saved.index]
+    np.testing.assert_allclose(actual, saved.price, atol=0.0051)
+    for column, report in [(meta["best_model"], "test_metrics"), ("form", "form_metrics")]:
+        mae = (actual - saved[column]).abs().mean()
+        assert mae == pytest.approx(meta[report]["mae"], abs=0.01)
 
 
 @needs_model
