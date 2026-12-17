@@ -2,7 +2,7 @@
 name = "airbnb-prix-ia"
 version = "1.1.0"
 description = "Estimation et observatoire des prix Airbnb sur 4 métropoles françaises"
-authors = [{ name = "Joud Atallah" }]
+authors = [{ name = "Joud Atallah" }, { name = "Walid Hdilou" }]
 requires-python = ">=3.12"
 
 [tool.ruff]

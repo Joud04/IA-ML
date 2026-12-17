@@ -52,7 +52,8 @@ def _open(at, index: int):
 
 def test_five_tabs_and_banner(app):
     assert len(app.tabs) == 5
-    assert any("Argus IA AirBnB" in m.value and "Joud Atallah" in m.value for m in app.markdown)
+    assert any("Argus IA AirBnB" in m.value and "Joud Atallah" in m.value
+               and "Walid Hdilou" in m.value for m in app.markdown)
 
 
 def test_default_scenario_is_vieux_lyon(app):

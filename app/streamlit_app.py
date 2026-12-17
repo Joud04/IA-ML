@@ -311,7 +311,7 @@ def sidebar() -> dict:
         st.caption("Filtres appliqués aux onglets Observatoire, Dynamique et Laboratoire ; "
                    "le trimestre ne concerne que l'Observatoire.")
         st.divider()
-        st.caption("Projet de **Joud Atallah** · données "
+        st.caption("Projet de **Joud Atallah & Walid Hdilou** · données "
                    "[Inside Airbnb](https://insideairbnb.com/) (CC BY 4.0)")
     return {"cities": cities, "rooms": rooms, "price": tuple(price), "superhost": superhost,
             "quarter": quarter}
@@ -345,7 +345,7 @@ def header(meta: dict) -> None:
   <div>
     <h1>🏠 Argus IA AirBnB — Estimation &amp; Observatoire des Prix sur 4 Métropoles Françaises</h1>
     <div class="sub">Bordeaux · Lyon · Paris · Pays Basque — données Inside Airbnb,
-    déc. 2025 → sept. 2026 · Projet de <b>Joud Atallah</b></div>
+    déc. 2025 → sept. 2026 · Projet de <b>Joud Atallah &amp; Walid Hdilou</b></div>
   </div>
   <div class="chips">
     <div class="chip"><b>{fr(evo.annonces.sum())}</b><span>annonces</span></div>
@@ -963,7 +963,7 @@ def tab_method(meta: dict) -> None:
          "jupyter nbconvert --to notebook --execute --inplace …"),
         ("Web App", "app/streamlit_app.py", "streamlit run app/streamlit_app.py"),
         ("Présentation", "docs/presentation/Presentation_AirBnB_IA.pptx",
-         "python docs/presentation/build_slides.py"),
+         "ouvrir avec PowerPoint"),
         ("Tests", "tests/", "pytest -q"),
     ], columns=["Livrable", "Emplacement", "Commande"]), hide_index=True, width="stretch")
     sizes = {p.stem: p.stat().st_size / 1e6 for p in sorted(WEBAPP_DIR.glob("*.parquet"))}

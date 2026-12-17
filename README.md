@@ -2,7 +2,7 @@
 
 ### Bordeaux · Lyon · Paris · Pays Basque — tous les snapshots Inside Airbnb
 
-**Auteur : Joud Atallah** — M2 IA / Machine Learning
+**Auteurs : Joud Atallah & Walid Hdilou** — M2 IA / Machine Learning
 
 Estimer le **juste prix par nuit** d'un logement Airbnb à partir de ses caractéristiques
 (localisation, capacité, type de bien, équipements, avis…), sur quatre territoires français et
@@ -76,7 +76,7 @@ Les métriques complètes sont dans `models/model_metrics.json`.
 ├── docs/
 │   ├── inventaire_donnees.csv     inventaire de la collecte
 │   ├── figures/                   graphiques du notebook + captures de l'app
-│   └── presentation/              build_slides.py, Presentation_AirBnB_IA.pptx, SCRIPT_ORAL_RECORDING.md
+│   └── presentation/              Presentation_AirBnB_IA.pptx (soutenance, 16 slides)
 ├── tests/                         test_pipeline.py, test_streamlit_app.py (pytest)
 ├── pyproject.toml                 configuration ruff (lint) et pytest
 ├── data/                          raw/ et processed/ — ignorés par Git, régénérables
@@ -100,10 +100,9 @@ pip install -r requirements.txt
 | 2 bis. Tables de l'app seules (sans réentraîner) | `python -m src.webapp_artifacts` |
 | 3. Notebook (ré-exécution) | `jupyter nbconvert --to notebook --execute --inplace notebooks/01_Projet_AirBnB_IA.ipynb` |
 | 4. Web App | `streamlit run app/streamlit_app.py` → http://localhost:8501 |
-| 5. Slides | `python docs/presentation/build_slides.py` |
 | Tests & lint | `pytest -q` · `ruff check src app tests` |
 
-> Les étapes 2 à 5 lisent les fichiers produits par l'étape 1 et 2 (`data/`, `models/*.joblib`),
+> Les étapes 2 à 4 lisent les fichiers produits par l'étape 1 et 2 (`data/`, `models/*.joblib`),
 > volontairement non versionnés : lancez la collecte puis l'entraînement après un clone.
 
 ---
@@ -142,5 +141,16 @@ lancement.
 - 4 trimestres seulement, dont un sans prix ; Paris représente ⅔ des données d'entraînement.
 - Pistes : NLP sur les descriptions, vision sur les photos, fichier `calendar` (prix par date),
   régression quantile, modèles par ville.
+
+---
+
+## Auteurs
+
+| Auteur | Partie présentée en soutenance |
+|---|---|
+| **Joud Atallah** | contexte & cas Vieux Lyon, collecte multi-villes / multi-dates, prétraitement, analyse descriptive et temporelle |
+| **Walid Hdilou** | feature engineering & valeurs aberrantes, modélisation (régressions du cours, comparaison des modèles, LightGBM log-prix), limites et démonstration de la Web App |
+
+Support de soutenance : [`docs/presentation/Presentation_AirBnB_IA.pptx`](docs/presentation/Presentation_AirBnB_IA.pptx).
 
 Données : [Inside Airbnb](https://insideairbnb.com/) — licence Creative Commons Attribution 4.0.
