@@ -4,14 +4,11 @@
 
 **Auteur : Joud Atallah** — M2 IA / Machine Learning
 
-Estimer le **prix affiché par nuit** d'un logement Airbnb à partir de ses caractéristiques
-(localisation, capacité, type de bien, équipements, avis…), sur quatre territoires français et
-l'ensemble des snapshots publiés par [Inside Airbnb](https://insideairbnb.com/get-the-data/).
-Le projet suit les 7 chapitres du cours (collecte → régression linéaire simple et multiple),
-puis compare les régressions à des forêts aléatoires. Le simulateur a sa propre forêt.
+Combien coûte une nuit pour quatre personnes dans le Vieux Lyon ? On part de cet exemple du cours pour estimer les prix affichés sur Airbnb à Bordeaux, Lyon, Paris et au Pays Basque.
 
-Cas fil rouge du cours : *« Cœur Vieux Lyon — logement entier, 4 voyageurs, 2 chambres, 2 lits,
-1 salle de bain, note 4,79, 58 commentaires »* → **≈ 198 € / nuit** (fourchette indicative de 140 à 291 €).
+On compare les régressions linéaires, le KNN et Random Forest à partir des annonces d’[Inside Airbnb](https://insideairbnb.com/get-the-data/). On a aussi entraîné une forêt avec les seules informations disponibles dans le formulaire, car un hôte ne connaît pas forcément ses disponibilités sur un an.
+
+Pour l’appartement du cours, avec deux chambres, deux lits, une salle de bain et une note de 4,79 sur 58 avis, le simulateur estime la nuit à **198 €**, avec une fourchette indicative de 140 à 291 €.
 
 ---
 

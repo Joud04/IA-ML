@@ -1,4 +1,4 @@
-"""Séparation Train/Test & modélisation (chapitre 7 du cours) + sérialisation.
+"""Séparation des hôtes, entraînement et sauvegarde des modèles.
 
 Usage : python -m src.train [--rebuild]
 """
@@ -83,7 +83,7 @@ def listing_ids(df: pd.DataFrame) -> pd.Series:
 
 def split_data(df: pd.DataFrame, test_size: float = TEST_SIZE
                ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Exemple du cours avec deux groupes. Le projet utilise split_by_host."""
+    """Découpage simple en deux groupes. Le projet utilise split_by_host."""
     if not listing_ids(df).is_unique:
         raise ValueError("Chaque annonce doit avoir un identifiant unique et non vide.")
     if "host_id" in df:
@@ -103,7 +103,7 @@ def split_data(df: pd.DataFrame, test_size: float = TEST_SIZE
 # ---------------------------------------------------------------------------
 
 def split_by_host(df):
-    """Réserver des hôtes différents pour chaque phase."""
+    """Toutes les annonces d’un même hôte restent dans le même groupe."""
     if not listing_ids(df).is_unique or df["host_id"].isna().any():
         raise ValueError("Il faut un hôte connu et une ligne par annonce.")
 
@@ -132,7 +132,7 @@ def _log_target(regressor) -> TransformedTargetRegressor:
 
 
 def model_zoo() -> dict[str, dict]:
-    """Catalogue des modèles comparés : estimateur, variables, paramètres de fit."""
+    """Regroupe les modèles et les variables utilisées pour chacun."""
     simple = Pipeline([("impute", SimpleImputer(strategy="median")),
                        ("model", LinearRegression())])
     baseline = Pipeline([("impute", SimpleImputer(strategy="median")),
@@ -179,7 +179,7 @@ def model_zoo() -> dict[str, dict]:
 
 def train_and_evaluate(train: pd.DataFrame, test: pd.DataFrame,
                        names: list[str] | None = None) -> tuple[pd.DataFrame, dict, pd.DataFrame]:
-    """Entraîne chaque modèle du zoo sur le même split ; renvoie métriques, modèles, prédictions."""
+    """Compare les modèles sur les mêmes annonces."""
     # Le notebook peut aussi fournir directement deux jeux sans passer par split_data.
     communs = listing_ids(test).isin(listing_ids(train))
     if communs.any():
@@ -365,24 +365,24 @@ def run(rebuild: bool = False) -> dict:
     sizes = dict(train=len(train), validation=len(validation),
                  calibration=len(calibration), test=len(test))
 
-    # 1. Choisir le modèle uniquement sur la validation.
+    # On choisit le modèle sur la validation. Le test reste de côté.
     results = train_and_evaluate(train, validation)[0]
     best = results.iloc[0]["modèle"]
     log.info("Choix sur validation : %s", best)
 
-    # 2. Réentraîner le gagnant et les trois régressions du cours.
+    # On peut maintenant inclure les annonces de validation dans l’apprentissage.
     dev = pd.concat([train, validation], ignore_index=True)
     baselines = list(MODEL_COLUMNS)
     _, fitted, cal_preds = train_and_evaluate(dev, calibration, names=[*baselines, best])
     model = fitted[best]
     ratios = interval_ratios(cal_preds, best)
-    # La seconde forêt apprend avec les seules informations saisissables dans l'application.
+    # On entraîne aussi une forêt avec les champs du formulaire.
     form_model = _log_target(forest_pipeline("Formulaire"))
     form_model.fit(dev[FORM_FEATURES], dev.price)
     cal_preds["form"] = form_model.predict(calibration[FORM_FEATURES])
     form_ratios = interval_ratios(cal_preds, "form")
 
-    # 3. Le choix du modèle et les fourchettes sont désormais fixés.
+    # On évalue les deux forêts sur le test sans modifier les réglages.
     preds = test[["id", "city", "neighbourhood_cleansed", "room_type",
                   "accommodates", TARGET]].copy()
     specs = model_zoo()
