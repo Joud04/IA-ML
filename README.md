@@ -17,7 +17,7 @@ Pour l’appartement du cours, avec deux chambres, deux lits, une salle de bain 
 | Livrable | Lien |
 |---|---|
 | **Tableau Trello (répartition des tâches Joud / Walid)** | https://trello.com/b/tgmfYytc/projet-air-bnb |
-| **Support de présentation (15 slides)** | https://github.com/Joud04/IA-ML/blob/main/docs/presentation/Presentation_AirBnB_IA.pptx |
+| **Support de présentation (15 slides)** | https://github.com/Joud04/IA-ML/blob/main/docs/presentation/Airbnb_Soutenance.html — fichier HTML autonome : le télécharger puis l'ouvrir dans un navigateur (GitHub n'affiche que le code source) |
 | **Web App déployée (Streamlit Community Cloud)** | https://fwq94svtlw4xebwakgba7x.streamlit.app/ — en local : `streamlit run app/streamlit_app.py` |
 | **API de prédiction (FastAPI)** | en local : `uvicorn app.api:app --reload` → documentation interactive http://127.0.0.1:8000/docs |
 | **Notebook exécuté (démarche commentée)** | [`notebooks/01_Projet_AirBnB_IA.ipynb`](notebooks/01_Projet_AirBnB_IA.ipynb) |
@@ -30,7 +30,7 @@ Pour l’appartement du cours, avec deux chambres, deux lits, une salle de bain 
 |---|---|
 | Fichiers collectés | 16 (`listings.csv.gz`) = 4 villes × 4 trimestres (déc. 2025 → sept. 2026) |
 | Lignes brutes | 397 647 annonces (Paris ≈ 69 %) |
-| Logements uniques | 137 241 → 85 294 pour la modélisation (1 ligne par logement, prix publié, filtrage 15–1 000 €) |
+| Logements uniques | 137 241 → 87 451 avec un prix publié → 85 294 pour la modélisation (1 ligne par logement ; filtres, dont prix de 15 à 1 000 € : 2 157 logements écartés, ≈ 2,5 %) |
 | Particularité | le snapshot de **décembre 2025 ne publie aucun prix** : utilisé pour l'offre, pas pour l'IA |
 
 ### Test sur 13 404 annonces de 8 416 hôtes inconnus
@@ -88,7 +88,7 @@ Pour le contrôle chronologique, on refait la sélection et l'entraînement avec
 ├── docs/
 │   ├── inventaire_donnees.csv     inventaire de la collecte
 │   ├── figures/                   graphiques du notebook + captures de l'app
-│   └── presentation/              Presentation_AirBnB_IA.pptx (soutenance, 15 slides)
+│   └── presentation/              Airbnb_Soutenance.html (soutenance, 15 slides)
 ├── tests/                         pipeline, forêts, Web App, API, artefacts (pytest)
 ├── pyproject.toml                 configuration ruff (lint) et pytest
 ├── data/                          raw/ et processed/ — ignorés par Git, régénérables
@@ -199,9 +199,10 @@ lancement.
 
 | Auteur | Partie présentée en soutenance |
 |---|---|
-| **Joud Atallah** | contexte & cas Vieux Lyon, collecte multi-villes / multi-dates, prétraitement, analyse descriptive et temporelle |
-| **Walid Hdilou** | feature engineering & valeurs aberrantes, modélisation (régressions du cours, comparaison des modèles, Random Forest retenue), limites et démonstration de la Web App |
+| **Joud Atallah** | contexte & cas Vieux Lyon, collecte multi-villes / multi-dates, prétraitement, analyse descriptive et temporelle, variables & valeurs aberrantes |
+| **Walid Hdilou** | facteurs liés au prix, modélisation (régressions du cours, comparaison des modèles, Random Forest retenue), limites et démonstration de la Web App |
 
-Support de soutenance : [`docs/presentation/Presentation_AirBnB_IA.pptx`](docs/presentation/Presentation_AirBnB_IA.pptx).
+Support de soutenance : [`docs/presentation/Airbnb_Soutenance.html`](docs/presentation/Airbnb_Soutenance.html), à télécharger et à ouvrir dans un
+navigateur (flèches du clavier pour changer de slide, `S` pour le sommaire, `F` pour le plein écran).
 
 Données : [Inside Airbnb](https://insideairbnb.com/) — licence Creative Commons Attribution 4.0.

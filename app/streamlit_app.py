@@ -994,8 +994,8 @@ def tab_method(meta: dict) -> None:
          "jupyter nbconvert --to notebook --execute --inplace …"),
         ("Web App", "app/streamlit_app.py", "streamlit run app/streamlit_app.py"),
         ("API de prédiction", "app/api.py", "uvicorn app.api:app --reload"),
-        ("Présentation", "docs/presentation/Presentation_AirBnB_IA.pptx",
-         "ouvrir avec PowerPoint"),
+        ("Présentation", "docs/presentation/Airbnb_Soutenance.html",
+         "ouvrir dans un navigateur"),
         ("Tests", "tests/", "pytest -q"),
     ], columns=["Livrable", "Emplacement", "Commande"]), hide_index=True, width="stretch")
     sizes = {p.stem: p.stat().st_size / 1e6 for p in sorted(WEBAPP_DIR.glob("*.parquet"))}
